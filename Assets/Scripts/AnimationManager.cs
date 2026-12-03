@@ -35,6 +35,14 @@ public class AnimationManager : MonoBehaviour {
         skateAnim.speed = normalSpeed;
     }
 
+    // Balancing on the back wheels (Manual) or front wheels (nose). The clips are placeholders.
+    public void SetManual(bool on, bool nose) {
+        skateAnim.SetBool("Manual", on && !nose);
+        skateAnim.SetBool("NoseManual", on && nose);
+        fryAnim.SetBool("Manual", on && !nose);
+        fryAnim.SetBool("NoseManual", on && nose);
+    }
+
     // A trick done in the air: only the board moves, the character doesn't jump again.
     public void PlayBoardTrick(string trigger) {
         if (string.IsNullOrEmpty(trigger)) return;

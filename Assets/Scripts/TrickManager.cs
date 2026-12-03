@@ -106,8 +106,27 @@ public class TrickManager : MonoBehaviour {
     private float lastAirPopTime = float.NegativeInfinity;
     private bool lastAirPopWasNose;
 
+    [Header("Manuals")]
+    [Tooltip("An ollie/nollie swiped this many seconds or less before landing puts the rider into a manual.")]
+    [SerializeField] private float manualWindow = 0.5f;
+    [Tooltip("How long a manual lasts before the rider drops back onto four wheels and the combo pays out.")]
+    [SerializeField] private float manualDuration = 1.5f;
+    [SerializeField] private int manualScore = 10;
+    [SerializeField] private int noseManualScore = 15;
+    private float manualEndTime;
+
     private void Update() {
         boardTimer.Tick(Time.deltaTime, AnimationManager.Instance.skateAnim.speed);
+
+        if (IsManualing) {
+            if (!GameManager.Instance.isAlive || player.IsAirborne) {
+                EndManual(); // jumped or rolled off: the combo carries on in the air
+            }
+            else if (Time.time >= manualEndTime) {
+                EndManual();
+                ComboManager.Instance.Bank();
+            }
+        }
 
         // A combo that ends up on plain ground with nothing left to land (e.g. a close call while
         // rolling) pays out straight away.
@@ -124,11 +143,29 @@ public class TrickManager : MonoBehaviour {
     private void HandleLanded() {
         if (!GameManager.Instance.isAlive) return;
         FlushPendingSwipe();
+        bool poppedForManual = Time.time - lastAirPopTime <= manualWindow;
+        lastAirPopTime = float.NegativeInfinity;
         if (boardTimer.Busy) {
             Bail();
             return;
         }
+        if (poppedForManual) {
+            StartManual(lastAirPopWasNose);
+            return;
+        }
         ComboManager.Instance.Bank();
+    }
+
+    private void StartManual(bool nose) {
+        IsManualing = true;
+        manualEndTime = Time.time + manualDuration;
+        AnimationManager.Instance.SetManual(true, nose);
+        PerformTrick(new TrickData { name = TrickNames.Manual(nose, isFakie), score = nose ? noseManualScore : manualScore });
+    }
+
+    private void EndManual() {
+        IsManualing = false;
+        AnimationManager.Instance.SetManual(false, false);
     }
 
     // Landed before the board finished flipping: the combo is lost and the run ends.
@@ -192,6 +229,7 @@ public class TrickManager : MonoBehaviour {
         }
 
         CurrentTrick = SwipeToTrickName(swipe);
+        if (IsManualing) EndManual(); // jumping out of a manual keeps the combo going
         PlayerMovement.Instance.Jump();
         TrickData jumpTrick = GetTrick(CurrentTrick);
         AnimationManager.Instance.ChooseJumpTrick(jumpTrick.animatorTrigger);
