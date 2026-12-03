@@ -36,8 +36,9 @@ public class UIManager : MonoBehaviour
         startScore.text = "COINS: " + SaveManager.saveData.coins + " COINS\nHIGH SCORE: " + SaveManager.saveData.highScore;
         startPanel.SetActive(true);
         stats.text = null;
-        levelBar.value = SaveManager.saveData.levelScore;
+        // maxValue must be set first, otherwise value is clamped to the old max (1000).
         levelBar.maxValue = 1000 * SaveManager.saveData.level;
+        levelBar.value = SaveManager.saveData.levelScore;
         levelBarText.text = "LEVEL " + SaveManager.saveData.level;
     }
     private void OnEnable() {
@@ -94,10 +95,10 @@ public class UIManager : MonoBehaviour
                 newLevelText.text = "NEW TRICK LEARNED!\r\n\r\n180\r\n\r\nSTEER AFTER JUMPING"; // 180s
                 break;
             case 3:
-                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nPOP SHUV\r\n\r\nSWIPE LEFT OR RIGHT"; // pop shuvs
+                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nPOP SHUV / FRONT SHUV\r\n\r\nSWIPE LEFT / RIGHT"; // pop shuvs
                 break;
             case 4:
-                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nKICKFLIP\r\n\r\nSWIPE LEFT"; // kickflip
+                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nKICKFLIP\r\n\r\nSWIPE UP-LEFT"; // kickflip
                 break;
             case 5:
                 newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nHEELFLIP\r\n\r\nSWIPE UP-RIGHT"; // heelflip
@@ -121,7 +122,7 @@ public class UIManager : MonoBehaviour
                 newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nFEEBLE / SMITH GRIND\r\n\r\nGRIND A RAIL OR LEDGE"; // feeble
                 break;
             case 12:
-                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nWILLY GRIND\r\n\r\nGRIND A RAIL OR LEDGE"; // willy
+                newLevelText.text = "NEW TRICK LEARNED!\r\n\r\nWILLY / OVERWILLY GRIND\r\n\r\nGRIND A RAIL OR LEDGE"; // willy
                 break;
             default:
                 newLevelText.text = "LEVEL UP!\r\n\r\nLEVEL " + SaveManager.saveData.level;

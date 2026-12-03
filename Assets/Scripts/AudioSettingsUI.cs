@@ -44,6 +44,6 @@ public class AudioSettingsUI : MonoBehaviour {
         PlayerPrefs.SetInt(SoundPrefKey, value ? 1 : 0);
         PlayerPrefs.Save();
 
-        AudioManager.Instance.MuteMusic(value);
+        AudioManager.Instance.MuteSounds(value);
     }
 }

@@ -66,12 +66,26 @@ public class PowerupManager : MonoBehaviour
 
     public Animator stopwatchAnim;
     private Dictionary<string, GameObject> activeIcons = new Dictionary<string, GameObject>();
+    private Dictionary<string, Coroutine> iconRoutines = new Dictionary<string, Coroutine>();
+
+    // Picking up a power-up that is already active restarts its effect coroutine, but the icon
+    // coroutine kept running, so a second icon appeared. Replace the old icon instead.
+    private void ShowPowerupIcon(string powerupTag, Sprite iconSprite, float duration) {
+        if (iconRoutines.TryGetValue(powerupTag, out var running) && running != null) {
+            StopCoroutine(running);
+        }
+        if (activeIcons.TryGetValue(powerupTag, out var oldIcon) && oldIcon != null) {
+            Destroy(oldIcon);
+        }
+        activeIcons.Remove(powerupTag);
+        iconRoutines[powerupTag] = StartCoroutine(RunPowerupIcon(powerupTag, iconSprite, duration));
+    }
     [SerializeField] GameObject iconPrefab;
     [SerializeField] Transform powerupPanel;
     [SerializeField] Sprite stopwatchSprite, coin3xSprite, jumpboostSprite, shieldSprite;
     public IEnumerator Stopwatch() {
         hasStopwatch = true;
-        StartCoroutine(RunPowerupIcon("Stopwatch", stopwatchSprite, 7.5f));
+        ShowPowerupIcon("Stopwatch", stopwatchSprite, 7.5f);
         stopwatchAnim.SetBool("isStopwatch", true);
         Time.timeScale = 0.5f;
         
@@ -93,7 +107,7 @@ public class PowerupManager : MonoBehaviour
 
     public IEnumerator Coin3x() {
         hasCoin3x = true;
-        StartCoroutine(RunPowerupIcon("Coin3x", coin3xSprite, 15f));
+        ShowPowerupIcon("Coin3x", coin3xSprite, 15f);
         coinMultiplier = 3;
 
         //yield return new WaitForSeconds(15);
@@ -108,10 +122,11 @@ public class PowerupManager : MonoBehaviour
         hasCoin3x = false;
     }
     public IEnumerator JumpBoost() {
-        StartCoroutine(RunPowerupIcon("JumpBoost", jumpboostSprite, 15f));
+        ShowPowerupIcon("JumpBoost", jumpboostSprite, 15f);
         hasJumpBoost = true;
         springModel.SetActive(hasJumpBoost);
-        PlayerMovement.Instance.jumpForce = 18f;
+        // 1.5x the Inspector value (18 with the default 12) instead of hard-coded numbers.
+        PlayerMovement.Instance.jumpForce = PlayerMovement.Instance.BaseJumpForce * 1.5f;
 
         //yield return new WaitForSeconds(15);
         timerJumpBoost = 15;
@@ -120,7 +135,7 @@ public class PowerupManager : MonoBehaviour
             timerJumpBoost--;
 
         }
-        PlayerMovement.Instance.jumpForce = 12f;
+        PlayerMovement.Instance.jumpForce = PlayerMovement.Instance.BaseJumpForce;
 
         hasJumpBoost = false;
         springModel.SetActive(hasJumpBoost);
@@ -129,7 +144,7 @@ public class PowerupManager : MonoBehaviour
     public IEnumerator Shield() {
         hasShield = true;
         shieldModel.SetActive(hasShield);
-        StartCoroutine(RunPowerupIcon("Shield", shieldSprite, 15f));
+        ShowPowerupIcon("Shield", shieldSprite, 15f);
         //GameManager.Instance.isAlive = false;
 
         //yield return new WaitForSeconds(15);
@@ -163,6 +178,7 @@ public class PowerupManager : MonoBehaviour
 
         Destroy(icon);
         activeIcons.Remove(powerupTag);
+        iconRoutines.Remove(powerupTag);
     }
 
 }

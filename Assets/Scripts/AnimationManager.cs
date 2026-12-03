@@ -77,13 +77,20 @@ public class AnimationManager : MonoBehaviour {
 
         skateAnim.SetTrigger(trick); // assumes trigger names match trick strings
         fryAnim.SetTrigger("Jump");
-        springAnim.SetTrigger("Jump");
+        TriggerSpringJump();
 
     }
     public void JumpAnimation(string trick) {
         skateAnim.SetTrigger(trick);
         fryAnim.SetTrigger("Jump");
-        springAnim.SetTrigger("Jump");
+        TriggerSpringJump();
+    }
+
+    // The spring model is hidden unless Jump Boost is active; triggering its Animator while
+    // inactive logs "Animator is not playing an AnimatorController" on every jump.
+    private void TriggerSpringJump() {
+        if (springAnim != null && springAnim.isActiveAndEnabled)
+            springAnim.SetTrigger("Jump");
     }
 
 

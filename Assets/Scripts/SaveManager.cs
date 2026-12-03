@@ -13,17 +13,33 @@ public static class SaveManager
         string dir = Application.persistentDataPath + directory;
         if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
         string json = JsonUtility.ToJson(saveData);
-        File.WriteAllText(dir + fileName, json);
+        // Write to a temp file first, then swap it in, so the app being killed mid-write
+        // can't leave a half-written (unreadable) save behind.
+        string fullPath = dir + fileName;
+        string tempPath = fullPath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        if (File.Exists(fullPath)) File.Replace(tempPath, fullPath, null);
+        else File.Move(tempPath, fullPath);
     }
 
     public static void Load() {
 
         string fullPath = Application.persistentDataPath + directory + fileName;
-        SaveData save = new SaveData();
+        SaveData save = null;
         if(File.Exists(fullPath)) {
-            string json  = File.ReadAllText(fullPath);
-            save = JsonUtility.FromJson<SaveData>(json);
+            try {
+                string json  = File.ReadAllText(fullPath);
+                save = JsonUtility.FromJson<SaveData>(json);
+            } catch (System.Exception e) {
+                // A corrupt file used to throw here and stop the whole game from starting.
+                // Keep a copy for recovery and start from a fresh save.
+                Debug.LogError("Save file could not be read, starting a new one: " + e.Message);
+                try { File.Copy(fullPath, fullPath + ".corrupt", true); } catch { }
+            }
         }
+        if (save == null) save = new SaveData();
+        if (save.ownedItems == null) save.ownedItems = new SaveData().ownedItems;
+        if (save.level < 1) save.level = 1;
         saveData = save;
 
     }

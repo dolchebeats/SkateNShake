@@ -8,14 +8,30 @@ public class BillboardRandomizer : MonoBehaviour {
     [Header("Logo Textures")]
     public Texture2D[] logoTextures;      // Assign logo textures in Inspector
 
+    private Material bgMat, logoMat;
+
     void Start() {
         ApplyRandomMaterials();
+    }
+
+    // Materials made with `new Material` are not cleaned up with the GameObject; every billboard
+    // that spawned and despawned leaked two materials.
+    void OnDestroy() {
+        if (bgMat != null) Destroy(bgMat);
+        if (logoMat != null) Destroy(logoMat);
+    }
+
+    // Shader.Find returns null in a build when nothing else references the shader (it gets stripped),
+    // and new Material(null) throws. Fall back to copying the renderer's own material.
+    private static Material CreateMaterial(MeshRenderer source) {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        return lit != null ? new Material(lit) : new Material(source.sharedMaterial);
     }
 
     void ApplyRandomMaterials() {
         if (backgroundPlane != null) {
             // Create background material
-            Material bgMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            bgMat = CreateMaterial(backgroundPlane);
             SetupSpecularTransparent(bgMat, false); // no alpha clip needed here
 
             // Random background color
@@ -25,7 +41,7 @@ public class BillboardRandomizer : MonoBehaviour {
 
         if (logoPlane != null && logoTextures.Length > 0) {
             // Create logo material
-            Material logoMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            logoMat = CreateMaterial(logoPlane);
             SetupSpecularTransparent(logoMat, true); // enable alpha clipping for logos
 
             // Random texture for logo
