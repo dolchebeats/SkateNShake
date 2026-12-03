@@ -81,6 +81,17 @@ public class ComboLogicTests {
     }
 
     [Test]
+    public void FormatMoves_JoinsWithPlus() {
+        Assert.AreEqual("Kickflip + 50-50", ComboUI.FormatMoves(new[] { "Kickflip", "50-50" }, 6));
+    }
+
+    [Test]
+    public void FormatMoves_KeepsOnlyTheLatestMoves() {
+        var moves = new[] { "Ollie", "50-50", "Kickflip", "Manual" };
+        Assert.AreEqual("... + Kickflip + Manual", ComboUI.FormatMoves(moves, 2));
+    }
+
+    [Test]
     public void Gap_SideBySide_IsHorizontalDistance() {
         var player = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 1f));   // x -0.5..0.5
         var car = new Bounds(new Vector3(2.3f, 1f, 0f), new Vector3(3f, 1.5f, 6f));  // x 0.8..3.8

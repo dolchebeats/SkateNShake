@@ -75,12 +75,56 @@ public class TrickManager : MonoBehaviour {
             ("OverWilly", 12, 1)
         };
 
+    // True while the rider is balancing in a manual (see the manual section below).
+    public bool IsManualing { get; private set; }
+
+    private PlayerMovement player;
+
     private void OnEnable() {
         SwipeManager.OnSwipeDetected += HandleSwipe;
     }
 
     private void OnDisable() {
         SwipeManager.OnSwipeDetected -= HandleSwipe;
+    }
+
+    private void Start() {
+        player = GetComponent<PlayerMovement>();
+        player.OnLanded += HandleLanded;
+    }
+
+    private void OnDestroy() {
+        if (player != null) player.OnLanded -= HandleLanded;
+    }
+
+    private void Update() {
+        // A combo that ends up on plain ground with nothing left to land (e.g. a close call while
+        // rolling) pays out straight away.
+        if (ComboManager.Instance.State.IsActive && IsOnPlainGround() && lastSwipeTrick == null)
+            ComboManager.Instance.Bank();
+    }
+
+    private bool IsOnPlainGround() {
+        return GameManager.Instance.isGameStarted && GameManager.Instance.isAlive
+            && !player.IsAirborne && !player.isGrinding && !IsManualing && player.isGrounded();
+    }
+
+    // The rider touched the ground after being in the air.
+    private void HandleLanded() {
+        if (!GameManager.Instance.isAlive) return;
+        FlushPendingSwipe();
+        ComboManager.Instance.Bank();
+    }
+
+    // A takeoff trick waits up to 0.4 s for a 180 to pair with. If we land first, count it now.
+    private void FlushPendingSwipe() {
+        if (lastSwipeTrick == null) return;
+        if (swipeFallbackRoutine != null) {
+            StopCoroutine(swipeFallbackRoutine);
+            swipeFallbackRoutine = null;
+        }
+        PerformTrick(ResolveCombo(lastSwipeTrick, new TrickData { name = "N/A", score = 0 }, lastSwipeTrickWasFakie));
+        lastSwipeTrick = null;
     }
 
     // Called by SwipeManager
@@ -159,12 +203,10 @@ public class TrickManager : MonoBehaviour {
 
     
 
+    // Adds the trick to the combo. Its points only count once the combo is banked (on landing).
     public void PerformTrick(TrickData trick) {
         if (!GameManager.Instance.isAlive) return;
-        GameManager.Instance.AddScore(trick.score);
-        TrickSplashUI.Instance.ShowTrick(trick);
-        // Counted per run and added to the save in GameManager.PlayerDeath, like coins and distance.
-        GameManager.Instance.tricksDone++;
+        ComboManager.Instance.Add(trick.name, trick.score);
     }
 
     public void RegisterSwipeTrick(TrickData swipe, bool wasFakie) {

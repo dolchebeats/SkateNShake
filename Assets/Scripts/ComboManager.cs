@@ -1,0 +1,46 @@
+using System;
+using UnityEngine;
+
+// Holds the combo in progress. Every trick, grind, manual and close call is added here instead of
+// going straight into the score. Bank() pays out (sum of points x number of moves) when the rider
+// lands; Lose() throws the combo away on a crash or a bail.
+public class ComboManager : MonoBehaviour {
+    public static ComboManager Instance { get; private set; }
+
+    private void Awake() {
+        if (Instance != null && Instance != this) {
+            Destroy(this);
+            return;
+        }
+        Instance = this;
+    }
+
+    public ComboState State { get; } = new ComboState();
+
+    public event Action<ComboState> OnChanged;
+    public event Action<int> OnBanked;     // payout
+    public event Action<string> OnLost;    // reason shown on screen, e.g. "BAIL!"
+
+    public void Add(string name, int score, bool isTrick = true) {
+        State.Add(name, score, isTrick);
+        if (TrickSplashUI.Instance != null)
+            TrickSplashUI.Instance.ShowTrick(new TrickData { name = name, score = score });
+        OnChanged?.Invoke(State);
+    }
+
+    public void Bank() {
+        if (!State.IsActive) return;
+        int payout = State.Payout;
+        GameManager.Instance.AddScore(payout);
+        // Counted per run and added to the save in GameManager.PlayerDeath. Only landed moves count.
+        GameManager.Instance.tricksDone += State.TrickCount;
+        State.Clear();
+        OnBanked?.Invoke(payout);
+    }
+
+    public void Lose(string reason) {
+        if (!State.IsActive) return;
+        State.Clear();
+        OnLost?.Invoke(reason);
+    }
+}

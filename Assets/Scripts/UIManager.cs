@@ -65,7 +65,9 @@ public class UIManager : MonoBehaviour
     }
 
     public void PlayerDeath(int distance) {
-        endScore.text = "SCORE: " + GameManager.Instance.score + "\nHIGH SCORE: " + SaveManager.saveData.highScore;
+        string reason = GameManager.Instance.deathReason;
+        endScore.text = (string.IsNullOrEmpty(reason) ? "" : reason + "\n")
+            + "SCORE: " + GameManager.Instance.score + "\nHIGH SCORE: " + SaveManager.saveData.highScore;
         gameplayPanel.SetActive(false);
         gameOverPanel.SetActive(true);
     }
