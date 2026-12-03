@@ -17672,6 +17672,7 @@ GameObject:
   - component: {fileID: 1612559758}
   - component: {fileID: 1612559761}
   - component: {fileID: 1612559762}
+  - component: {fileID: 1612559763}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -18168,6 +18169,10 @@ MonoBehaviour:
     requiresFakie: 1
     resultTrick: Switch Backside Heel
   isFakie: 0
+  manualWindow: 0.5
+  manualDuration: 1.5
+  manualScore: 10
+  noseManualScore: 15
 --- !u!114 &1612559762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18180,6 +18185,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8307891a8f539904181cb25c6b94b443, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComboManager
+--- !u!114 &1612559763
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1612559750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e834db8ea4c82445967930e9a59c7e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NearMissDetector
+  closeCallDistance: 0.5
+  closeCallScore: 10
+  playerCollider: {fileID: 1612559755}
 --- !u!1 &1620258297 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1436386963665655694, guid: 713d54c42b5c8c74caf26e5af5b0003d, type: 3}
