@@ -14,9 +14,12 @@ public class PlayerMovement : MonoBehaviour {
         }
 
         Instance = this;
+        BaseJumpForce = jumpForce;
     }
 
     public float movementSpeed = 15f;
+    // The jump force set in the Inspector; power-ups scale from this and restore it.
+    public float BaseJumpForce { get; private set; }
 
     [SerializeField]
     float hSpeed;
@@ -37,6 +40,9 @@ public class PlayerMovement : MonoBehaviour {
     public  bool isKicking;
 
     public Rigidbody rb;
+
+    private Coroutine recentJumpRoutine;
+    private GameObject currentGrindSurface;
 
     void Start() {
         rb = GetComponent<Rigidbody>();
@@ -69,16 +75,25 @@ public class PlayerMovement : MonoBehaviour {
             float targetInput = SwipeManager.SteeringInput;
             currentSteerInput = Mathf.MoveTowards(currentSteerInput, targetInput, Time.deltaTime * 5f);
             hInput = currentSteerInput;
-            if (isGrinding||!GameManager.Instance.isInControl)
+            if (isGrinding||!GameManager.Instance.isInControl) {
                 hInput = 0;
-            
+                currentSteerInput = 0;
+            }
+
+        } else {
+            // Without control (grinding, intro) drop any steering left over, otherwise jumping
+            // out of a grind can read the stale value and trigger a spin nobody asked for.
+            hInput = 0;
+            currentSteerInput = 0;
         }
     }
     public void Jump() {
         EndGrind();
         isKicking = false;
-        StartCoroutine(RecentJump());
-        rb.constraints = RigidbodyConstraints.None;
+        // Restart the spin window instead of stacking coroutines (an older one would end it early).
+        if (recentJumpRoutine != null) StopCoroutine(recentJumpRoutine);
+        recentJumpRoutine = StartCoroutine(RecentJump());
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
         rb.AddForce(jump * jumpForce, ForceMode.Impulse);
         land = false;
     }
@@ -92,7 +107,8 @@ public class PlayerMovement : MonoBehaviour {
 
 
         if (Mathf.Abs(transform.position.x) > 7.5f) {
-            transform.position = new Vector3(Mathf.Clamp(transform.position.x, -7.5f, 7.5f), oldPos.y, oldPos.z);
+            // Keep the current height: using last frame's y froze jumps/falls while touching the edge.
+            transform.position = new Vector3(Mathf.Clamp(transform.position.x, -7.5f, 7.5f), transform.position.y, oldPos.z);
             transform.Translate(new Vector3(0, 0, vSpeed) * Time.deltaTime);
 
         }
@@ -134,6 +150,7 @@ public class PlayerMovement : MonoBehaviour {
         recentJump = true;
         yield return new WaitForSeconds(0.4f);
         recentJump = false;
+        recentJumpRoutine = null;
     }
 
     public bool isGrounded() {
@@ -145,13 +162,17 @@ public class PlayerMovement : MonoBehaviour {
             SpawnManager.Instance.SpawnTriggerEntered();
             movementSpeed += 0.25f;
         }
-        if ((collider.CompareTag("Grindable")) && GameManager.Instance.isAlive && !isGrounded()) {
+        // Ignore a second rail while already grinding, so touching rail pieces doesn't re-score.
+        if ((collider.CompareTag("Grindable")) && GameManager.Instance.isAlive && !isGrounded() && !isGrinding) {
             GrindSurface(collider.gameObject);
         }
 
     }
     public void OnTriggerExit(Collider collider) {
-        if ((collider.gameObject.CompareTag("Grindable")) && GameManager.Instance.isAlive) {
+        // Only end the grind when leaving the rail we are actually on. Before, passing any rail
+        // trigger (even on the ground, or during the intro) ran EndGrind and gave back control.
+        if (collider.gameObject.CompareTag("Grindable") && GameManager.Instance.isAlive
+            && isGrinding && collider.gameObject == currentGrindSurface) {
             EndGrind();
         }
     }
@@ -176,7 +197,8 @@ public class PlayerMovement : MonoBehaviour {
 
         GameManager.Instance.isInControl = false;
         isGrinding = true;
-        rb.constraints = RigidbodyConstraints.FreezePositionY  | RigidbodyConstraints.FreezePositionX;
+        currentGrindSurface = surface;
+        rb.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezeRotation;
         transform.position = new Vector3(surface.transform.position.x, surface.transform.position.y, transform.position.z); 
         transform.eulerAngles = new Vector3 (transform.eulerAngles.x,0,transform.eulerAngles.z);
         TrickManager.Instance.ChooseGrind(); // <-- new
@@ -185,7 +207,9 @@ public class PlayerMovement : MonoBehaviour {
     void EndGrind() {
         GameManager.Instance.isInControl = true;
         isGrinding = false;
-        rb.constraints = RigidbodyConstraints.None;;
+        currentGrindSurface = null;
+        // The scene starts with rotation frozen; setting None here let physics tip the player over.
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
         AnimationManager.Instance.EndGrind();
     }
 

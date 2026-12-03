@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -16,25 +17,19 @@ public class ShopTemplate : MonoBehaviour
         cost.text = $"{shopItem.cost} COINS";
         titleText.text = $"{shopItem.label}";
         image.sprite = shopItem.image ;
-        if (SaveManager.saveData.coins >= shopItem.cost) {
-            buyBtn.interactable = true;
-        }
-        else {
-            buyBtn.interactable = false;
-        }
-        bool hasItem=false;
-        foreach (int i in SaveManager.saveData.ownedItems) {
-            if(shopItem.label == ShopManager.Instance.shopItemsSO[i].label) hasItem = true;
+        buyBtn.interactable = SaveManager.saveData.coins >= shopItem.cost;
 
-        }
-        if (hasItem) {
+        // Compare by index, not by label, so two items with the same name can't be confused.
+        int index = Array.IndexOf(ShopManager.Instance.shopItemsSO, shopItem);
+        SaveData save = SaveManager.saveData;
+
+        if (save.ownedItems.Contains(index)) {
             cost.text = "OWNED";
             buyBtn.interactable = true;
         }
 
-        if (shopItem.label == ShopManager.Instance.shopItemsSO[SaveManager.saveData.deck].label||
-            shopItem.label == ShopManager.Instance.shopItemsSO[SaveManager.saveData.trucks].label ||
-            shopItem.label == ShopManager.Instance.shopItemsSO[SaveManager.saveData.wheels].label) {
+        // The equipped graphic was missing here, so it showed "OWNED" and could be "bought" again.
+        if (index == save.deck || index == save.trucks || index == save.wheels || index == save.graphic) {
             cost.text = "USING";
             buyBtn.interactable = false;
         }

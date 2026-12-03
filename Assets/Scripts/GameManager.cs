@@ -51,6 +51,7 @@ public class GameManager : MonoBehaviour {
 
         
         Time.timeScale = 1.0f;
+        AudioListener.pause = false; // in case the scene was reloaded while paused
         isAlive = true;
         isGameStarted = false;
 

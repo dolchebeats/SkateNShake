@@ -12,13 +12,24 @@ public class TrickManager : MonoBehaviour {
             return;
         }
         Instance = this;
+        // Several entries may share a name (e.g. "Crooked" has a left and a right animation),
+        // so keep every variant and pick one at random when it is performed.
         foreach (var trick in trickDatabase) {
-            trickLookup[trick.name] = trick;
+            if (!trickLookup.TryGetValue(trick.name, out var variants)) {
+                variants = new List<TrickData>();
+                trickLookup[trick.name] = variants;
+            }
+            variants.Add(trick);
         }
     }
 
     public TrickData[] trickDatabase; // assign tricks in Inspector
-    private Dictionary<string, TrickData> trickLookup = new Dictionary<string, TrickData>();
+    private Dictionary<string, List<TrickData>> trickLookup = new Dictionary<string, List<TrickData>>();
+
+    private TrickData GetTrick(string name) {
+        var variants = trickLookup[name];
+        return variants[Random.Range(0, variants.Count)];
+    }
     [SerializeField] private List<ComboEntry> comboDatabase = new();
     public string CurrentTrick { get; private set; } = "Jump";
     public string CurrentGrind { get; private set; } = "50-50";
@@ -48,19 +59,20 @@ public class TrickManager : MonoBehaviour {
 
     // Grind table now includes weights
     // Format: (trickName, requiredLevel, weight)
+    // Required levels match the "NEW TRICK LEARNED" screens in UIManager.ShowLevelReward.
     private readonly List<(string trick, int requiredLevel, int weight)> grindTable =
         new()
         {
             ("50-50", 0, 10),   // Default grind, common + fallback
-            ("5-0", 2, 5),
-            ("Nosegrind", 3, 5),
-            ("Crooked", 4, 4),
-            ("Salad", 5, 3),
-            ("Suski", 5, 3),
-            ("Feeble", 6, 2),
-            ("Smith", 6, 2),
-            ("Willy", 7, 1),
-            ("OverWilly", 7, 1)
+            ("5-0", 6, 5),
+            ("Nosegrind", 7, 5),
+            ("Crooked", 9, 4),
+            ("Salad", 10, 3),
+            ("Suski", 10, 3),
+            ("Feeble", 11, 2),
+            ("Smith", 11, 2),
+            ("Willy", 12, 1),
+            ("OverWilly", 12, 1)
         };
 
     private void OnEnable() {
@@ -74,6 +86,7 @@ public class TrickManager : MonoBehaviour {
     // Called by SwipeManager
     private void HandleSwipe(Swipe swipe, Vector2 velocity) {
         if (!GameManager.Instance.isGameStarted||!GameManager.Instance.isAlive) return;
+        if (Time.timeScale == 0f) return; // paused: swipes on the pause menu must not queue a jump
         if (PlayerMovement.Instance.isGrounded() || PlayerMovement.Instance.isGrinding || PlayerMovement.Instance.isKicking) {
             if (trickTable.TryGetValue(swipe, out var trickData)) {
                 CurrentTrick = SaveManager.saveData.level >= trickData.requiredLevel
@@ -84,8 +97,9 @@ public class TrickManager : MonoBehaviour {
                 CurrentTrick = "Ollie";
             }
             PlayerMovement.Instance.Jump();
-            AnimationManager.Instance.ChooseJumpTrick(trickLookup[CurrentTrick].animatorTrigger);
-            RegisterSwipeTrick(trickLookup[CurrentTrick], isFakie);
+            TrickData jumpTrick = GetTrick(CurrentTrick);
+            AnimationManager.Instance.ChooseJumpTrick(jumpTrick.animatorTrigger);
+            RegisterSwipeTrick(jumpTrick, isFakie);
             AudioManager.Instance.PlaySound("Jump");
             if (PowerupManager.Instance.hasJumpBoost)
                 AudioManager.Instance.PlaySound("Boing");
@@ -107,7 +121,7 @@ public class TrickManager : MonoBehaviour {
             CurrentSpin = "Frontside 180";
             AnimationManager.Instance.PlaySpin("front180");
         }
-        RegisterSpinTrick(trickLookup[CurrentSpin]);
+        RegisterSpinTrick(GetTrick(CurrentSpin));
 
 
         isFakie = !isFakie;
@@ -137,8 +151,9 @@ public class TrickManager : MonoBehaviour {
                 }
             }
         }
-        PerformTrick(trickLookup[CurrentGrind]);
-        AnimationManager.Instance.PlayGrind(trickLookup[CurrentGrind].animatorTrigger);
+        TrickData grindTrick = GetTrick(CurrentGrind); // "Crooked" now alternates left/right
+        PerformTrick(grindTrick);
+        AnimationManager.Instance.PlayGrind(grindTrick.animatorTrigger);
 
     }
 
@@ -148,7 +163,8 @@ public class TrickManager : MonoBehaviour {
         if (!GameManager.Instance.isAlive) return;
         GameManager.Instance.AddScore(trick.score);
         TrickSplashUI.Instance.ShowTrick(trick);
-        SaveManager.saveData.tricksDone++;
+        // Counted per run and added to the save in GameManager.PlayerDeath, like coins and distance.
+        GameManager.Instance.tricksDone++;
     }
 
     public void RegisterSwipeTrick(TrickData swipe, bool wasFakie) {

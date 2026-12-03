@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,6 +61,24 @@ public class SwipeManager : MonoBehaviour {
     private static Vector2 firstPressPos;
     private static Vector2 secondPressPos;
     private static SwipeManager instance;
+    // True while the current press started on a UI element (pause button, menus).
+    private static bool pressStartedOverUI;
+
+    private static readonly List<RaycastResult> uiHits = new();
+
+    // True only when the point is over an interactive control (Button, Toggle, ...).
+    // EventSystem.IsPointerOverGameObject can't be used: the full-screen GameplayPanel image is a
+    // raycast target, so it would report "over UI" for every touch and block all input.
+    private static bool IsOverUI(Vector2 screenPos) {
+        if (EventSystem.current == null) return false;
+        var data = new PointerEventData(EventSystem.current) { position = screenPos };
+        uiHits.Clear();
+        EventSystem.current.RaycastAll(data, uiHits);
+        foreach (var hit in uiHits) {
+            if (hit.gameObject.GetComponentInParent<UnityEngine.UI.Selectable>() != null) return true;
+        }
+        return false;
+    }
 
     #endregion
 
@@ -143,6 +162,8 @@ public class SwipeManager : MonoBehaviour {
 
             switch (touch.phase) {
                 case TouchPhase.Began:
+                    // Presses on buttons (e.g. Pause) must not also count as a swipe/jump.
+                    pressStartedOverUI = IsOverUI(touch.position);
                     firstPressPos = touch.position;
                     swipeStartTime = Time.time;
                     swipeEnded = false;
@@ -150,10 +171,15 @@ public class SwipeManager : MonoBehaviour {
                     break;
 
                 case TouchPhase.Ended:
+                    if (pressStartedOverUI) { pressStartedOverUI = false; return false; }
                     secondPressPos = touch.position;
                     return true;
 
                 default:
+                    if (pressStartedOverUI) return false;
+                    // Instant-trigger mode needs the live finger position; it used to read a
+                    // stale secondPressPos from the previous swipe.
+                    if (instance.triggerSwipeAtMinLength) secondPressPos = touch.position;
                     return instance.triggerSwipeAtMinLength;
             }
         }
@@ -166,16 +192,20 @@ public class SwipeManager : MonoBehaviour {
 
     private static bool HandleMouseInput() {
         if (Input.GetMouseButtonDown(0)) {
+            pressStartedOverUI = IsOverUI(Input.mousePosition);
             firstPressPos = Input.mousePosition;
             swipeStartTime = Time.time;
             swipeEnded = false;
             isTap = true;
         }
         else if (Input.GetMouseButtonUp(0)) {
+            if (pressStartedOverUI) { pressStartedOverUI = false; return false; }
             secondPressPos = Input.mousePosition;
             return true;
         }
         else {
+            if (pressStartedOverUI) return false;
+            if (instance.triggerSwipeAtMinLength && Input.GetMouseButton(0)) secondPressPos = Input.mousePosition;
             return instance.triggerSwipeAtMinLength;
         }
 
@@ -204,6 +234,7 @@ public class SwipeManager : MonoBehaviour {
             if (IsSwiping) return 0f; // Don't steer while swiping
 
             foreach (Touch touch in Input.touches) {
+                if (IsOverUI(touch.position)) continue; // holding a button isn't steering
                 if (touch.phase == TouchPhase.Stationary || touch.phase == TouchPhase.Moved) {
                     Vector2 delta = touch.position - firstPressPos;
 

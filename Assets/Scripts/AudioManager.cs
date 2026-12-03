@@ -37,13 +37,14 @@ public class AudioManager : MonoBehaviour
         GetComponent<AudioSettingsUI>().Initialize();
     }
 
-    public void MuteMusic(bool mute) {
-        sounds[0].source.mute = !mute;
+    // The parameter means "enabled" (the toggle is ON when the sound should play).
+    public void MuteMusic(bool enabled) {
+        sounds[0].source.mute = !enabled;
     }
 
-    public void MuteSounds(bool mute) {
+    public void MuteSounds(bool enabled) {
         for (int i = 1; i < sounds.Length; i++) {
-            sounds[i].source.mute = !mute;
+            sounds[i].source.mute = !enabled;
         }
     }
 

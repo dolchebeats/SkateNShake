@@ -19,7 +19,7 @@ public class PowerupHandler : MonoBehaviour
             Instantiate(Stopwatch, gameObject.transform);
         } else if (0.625f <= chance&&chance < 0.75f) {
             Instantiate(JumpBoost, gameObject.transform);
-        } else if (0.75 <= chance&chance < 0.875f) {
+        } else if (0.75f <= chance && chance < 0.875f) {
             Instantiate(Coin3x, gameObject.transform);
         } else {
             Instantiate(Shield, gameObject.transform);

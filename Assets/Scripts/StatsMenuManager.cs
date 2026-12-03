@@ -5,7 +5,9 @@ public class StatsMenuManager : MonoBehaviour
 {
     [SerializeField] TMP_Text statsText;
 
-    void Awake() {
+    // OnEnable instead of Awake: Awake only runs the first time the panel opens, so the numbers
+    // went stale after buying something in the shop and reopening Stats.
+    void OnEnable() {
         statsText.text =
             "Level: " + SaveManager.saveData.level +
             "\nHigh Score: " + SaveManager.saveData.highScore +

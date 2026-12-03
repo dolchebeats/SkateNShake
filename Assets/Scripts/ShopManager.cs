@@ -15,7 +15,51 @@ public class ShopManager : MonoBehaviour {
             return;
         }
         Instance = this;
+#if UNITY_EDITOR
+        RememberMaterialState();
+#endif
     }
+
+#if UNITY_EDITOR
+    // RefreshUI writes colours/textures straight into the Deck/Trucks/Wheels/Graphic material
+    // assets. In the Editor that permanently changes the .mat files (Deck.mat shows up as modified
+    // in git after every play). Remember the originals and put them back when play mode ends.
+    private readonly Dictionary<Material, (Color baseColor, Color color, Texture baseMap)> savedMaterials = new();
+
+    private void RememberMaterialState() {
+        foreach (var mat in new[] { deck, trucks, wheels, graphic }) {
+            if (mat == null || savedMaterials.ContainsKey(mat)) continue;
+            savedMaterials[mat] = (
+                mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white,
+                mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white,
+                mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null);
+        }
+    }
+
+    private void OnDestroy() {
+        foreach (var kv in savedMaterials) {
+            if (kv.Key == null) continue;
+            if (kv.Key.HasProperty("_BaseColor")) kv.Key.SetColor("_BaseColor", kv.Value.baseColor);
+            if (kv.Key.HasProperty("_Color")) kv.Key.SetColor("_Color", kv.Value.color);
+            if (kv.Key.HasProperty("_BaseMap")) kv.Key.SetTexture("_BaseMap", kv.Value.baseMap);
+        }
+    }
+#endif
+
+    // A save made with a different shop list can hold indexes that no longer exist,
+    // which made RefreshUI throw IndexOutOfRangeException on start.
+    private void ValidateSave() {
+        SaveData save = SaveManager.saveData;
+        SaveData defaults = new SaveData();
+        int n = shopItemsSO.Length;
+        save.ownedItems.RemoveAll(i => i < 0 || i >= n);
+        foreach (int i in defaults.ownedItems) if (!save.ownedItems.Contains(i)) save.ownedItems.Add(i);
+        if (save.deck < 0 || save.deck >= n) save.deck = defaults.deck;
+        if (save.trucks < 0 || save.trucks >= n) save.trucks = defaults.trucks;
+        if (save.wheels < 0 || save.wheels >= n) save.wheels = defaults.wheels;
+        if (save.graphic < 0 || save.graphic >= n) save.graphic = defaults.graphic;
+    }
+
     public TMP_Text walletText;
     public ShopItemSO[] shopItemsSO;
 
@@ -32,6 +76,7 @@ public class ShopManager : MonoBehaviour {
 
     public void RefreshUI() {
         //StartCoroutine(takeShopImage());
+        ValidateSave();
 
         deckStock.transform.parent.parent.gameObject.SetActive(true);
         truckStock.transform.parent.parent.gameObject.SetActive(true);
@@ -89,11 +134,7 @@ public class ShopManager : MonoBehaviour {
 
     public void PurchaseItem(ShopItemSO shopItem) {
 
-        bool hasItem = false;
-        foreach (int i in SaveManager.saveData.ownedItems) {
-            if (shopItem.label == shopItemsSO[i].label) hasItem = true;
-
-        }
+        bool hasItem = SaveManager.saveData.ownedItems.Contains(Array.IndexOf(shopItemsSO, shopItem));
 
         if (hasItem) {
             if (shopItem.type == "deck") {
