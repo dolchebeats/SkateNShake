@@ -97,7 +97,18 @@ public class TrickManager : MonoBehaviour {
         if (player != null) player.OnLanded -= HandleLanded;
     }
 
+    // Where the board is in its current flip. While it's busy, air swipes are ignored (the board
+    // would snap from one trick to another) and touching the ground is a bail.
+    private readonly BoardTrickTimer boardTimer = new BoardTrickTimer();
+    public bool BoardBusy => boardTimer.Busy;
+
+    // Last ollie/nollie swiped in the air: it sets up a manual if the rider lands soon after.
+    private float lastAirPopTime = float.NegativeInfinity;
+    private bool lastAirPopWasNose;
+
     private void Update() {
+        boardTimer.Tick(Time.deltaTime, AnimationManager.Instance.skateAnim.speed);
+
         // A combo that ends up on plain ground with nothing left to land (e.g. a close call while
         // rolling) pays out straight away.
         if (ComboManager.Instance.State.IsActive && IsOnPlainGround() && lastSwipeTrick == null)
@@ -113,7 +124,48 @@ public class TrickManager : MonoBehaviour {
     private void HandleLanded() {
         if (!GameManager.Instance.isAlive) return;
         FlushPendingSwipe();
+        if (boardTimer.Busy) {
+            Bail();
+            return;
+        }
         ComboManager.Instance.Bank();
+    }
+
+    // Landed before the board finished flipping: the combo is lost and the run ends.
+    // A Shield blocks the crash in GameManager.PlayerDeath, so the run carries on without the combo.
+    private void Bail() {
+        boardTimer.Finish();
+        ComboManager.Instance.Lose("BAIL!");
+        GameManager.Instance.deathReason = "BAILED!";
+        GameManager.Instance.PlayerDeath();
+        if (GameManager.Instance.isAlive) GameManager.Instance.deathReason = null;
+    }
+
+    private string SwipeToTrickName(Swipe swipe) {
+        // Tricks above the player's level fall back to an ollie, in the air as on the ground.
+        if (trickTable.TryGetValue(swipe, out var trickData) && SaveManager.saveData.level >= trickData.requiredLevel)
+            return trickData.trick;
+        return "Ollie";
+    }
+
+    // A swipe while in the air. Flips and shuvs become "Late" tricks that only move the board.
+    // Ollie/nollie don't score: they pop the board and, close to the ground, set up a manual.
+    private void HandleAirSwipe(Swipe swipe) {
+        string trickName = SwipeToTrickName(swipe);
+        TrickData trick = GetTrick(trickName);
+
+        if (trickName == "Ollie" || trickName == "Nollie") {
+            lastAirPopTime = Time.time;
+            lastAirPopWasNose = trickName == "Nollie";
+            if (!boardTimer.Busy) AnimationManager.Instance.PlayBoardTrick(trick.animatorTrigger);
+            return;
+        }
+
+        if (boardTimer.Busy) return; // still flipping: a new trick would make the board snap
+        AnimationManager.Instance.PlayBoardTrick(trick.animatorTrigger);
+        boardTimer.Start(trick.catchTime);
+        TrickData resolved = ResolveCombo(trick, new TrickData { name = "N/A", score = 0 }, isFakie);
+        PerformTrick(new TrickData { name = TrickNames.Late(resolved.name), score = resolved.score });
     }
 
     // A takeoff trick waits up to 0.4 s for a 180 to pair with. If we land first, count it now.
@@ -131,27 +183,23 @@ public class TrickManager : MonoBehaviour {
     private void HandleSwipe(Swipe swipe, Vector2 velocity) {
         if (!GameManager.Instance.isGameStarted||!GameManager.Instance.isAlive) return;
         if (Time.timeScale == 0f) return; // paused: swipes on the pause menu must not queue a jump
-        if (PlayerMovement.Instance.isGrounded() || PlayerMovement.Instance.isGrinding || PlayerMovement.Instance.isKicking) {
-            if (trickTable.TryGetValue(swipe, out var trickData)) {
-                CurrentTrick = SaveManager.saveData.level >= trickData.requiredLevel
-                    ? trickData.trick
-                    : "Ollie";
-            }
-            else {
-                CurrentTrick = "Ollie";
-            }
-            PlayerMovement.Instance.Jump();
-            TrickData jumpTrick = GetTrick(CurrentTrick);
-            AnimationManager.Instance.ChooseJumpTrick(jumpTrick.animatorTrigger);
-            RegisterSwipeTrick(jumpTrick, isFakie);
-            AudioManager.Instance.PlaySound("Jump");
-            if (PowerupManager.Instance.hasJumpBoost)
-                AudioManager.Instance.PlaySound("Boing");
-
+        // Right after a jump the rider is still touching the ground for a frame, so also check
+        // IsAirborne: a second swipe then is an air trick, not a second jump impulse.
+        bool canTakeOff = player.isGrinding || player.isKicking || (player.isGrounded() && !player.IsAirborne);
+        if (!canTakeOff) {
+            HandleAirSwipe(swipe);
+            return;
         }
 
-
-
+        CurrentTrick = SwipeToTrickName(swipe);
+        PlayerMovement.Instance.Jump();
+        TrickData jumpTrick = GetTrick(CurrentTrick);
+        AnimationManager.Instance.ChooseJumpTrick(jumpTrick.animatorTrigger);
+        boardTimer.Start(jumpTrick.catchTime);
+        RegisterSwipeTrick(jumpTrick, isFakie);
+        AudioManager.Instance.PlaySound("Jump");
+        if (PowerupManager.Instance.hasJumpBoost)
+            AudioManager.Instance.PlaySound("Boing");
     }
 
     public void TrySpin(float hInput) {
@@ -172,6 +220,7 @@ public class TrickManager : MonoBehaviour {
     }
 
     public void ChooseGrind() {
+        boardTimer.Finish(); // the rail catches the board, even mid-flip
         int playerLevel = SaveManager.saveData.level;
         // Filter only grinds the player can do
         var availableGrinds = grindTable
