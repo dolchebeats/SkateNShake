@@ -17918,7 +17918,7 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Kickflip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Front Shuv
     level: 3
     weight: 0
@@ -17930,7 +17930,7 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Heelflip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Nollie
     level: 1
     weight: 0
@@ -17942,13 +17942,13 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Nollie Flip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Nollie Heel
     level: 8
     weight: 0
     score: 20
     animatorTrigger: Nollie Heel
-    catchTime: 0.82
+    catchTime: 0.48
   - name: 50-50
     level: 0
     weight: 10

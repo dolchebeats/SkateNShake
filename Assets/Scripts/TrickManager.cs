@@ -149,6 +149,7 @@ public class TrickManager : MonoBehaviour {
             Bail();
             return;
         }
+        AnimationManager.Instance.SnapBoardToIdle();
         if (poppedForManual) {
             StartManual(lastAirPopWasNose);
             return;
@@ -175,7 +176,11 @@ public class TrickManager : MonoBehaviour {
         ComboManager.Instance.Lose("BAIL!");
         GameManager.Instance.deathReason = "BAILED!";
         GameManager.Instance.PlayerDeath();
-        if (GameManager.Instance.isAlive) GameManager.Instance.deathReason = null;
+        if (GameManager.Instance.isAlive) {
+            // The Shield saved the run: stop the unfinished flip instead of letting it play out on the ground.
+            GameManager.Instance.deathReason = null;
+            AnimationManager.Instance.SnapBoardToIdle();
+        }
     }
 
     private string SwipeToTrickName(Swipe swipe) {
