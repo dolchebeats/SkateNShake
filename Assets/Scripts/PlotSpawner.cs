@@ -10,8 +10,11 @@ public class PlotSpawner : MonoBehaviour {
     [SerializeField] float despawnDistance = 30f;
 
     private List<GameObject> activePlots = new List<GameObject>();
+    private PrefabPool pool;
+
     void Start() {
         player = GameManager.Instance.transform;
+        pool = new PrefabPool(transform);
 
 
         for (int i = 0; i < initAmount; i++) {
@@ -26,17 +29,9 @@ public class PlotSpawner : MonoBehaviour {
     public void SpawnPlot(int themeIndex) {
         List<GameObject> theme = SpawnManager.Instance.themes[themeIndex].plots;
 
-        GameObject plotLeft = Instantiate(theme[Random.Range(0, theme.Count)]);
-        GameObject plotRight = Instantiate(theme[Random.Range(0, theme.Count)]);
-
         float zPos = lastZPos + plotSize;
-        plotLeft.transform.position = new Vector3(0, 0, zPos);
-        plotLeft.transform.rotation = Quaternion.identity;
-        plotLeft.SetActive(true);
-
-        plotRight.transform.position = new Vector3(0, 0, zPos);
-        plotRight.transform.rotation = Quaternion.Euler(0, 180, 0);
-        plotRight.SetActive(true);
+        GameObject plotLeft = pool.Get(theme[Random.Range(0, theme.Count)], new Vector3(0, 0, zPos), Quaternion.identity);
+        GameObject plotRight = pool.Get(theme[Random.Range(0, theme.Count)], new Vector3(0, 0, zPos), Quaternion.Euler(0, 180, 0));
 
         activePlots.Add(plotLeft);
         activePlots.Add(plotRight);
@@ -49,7 +44,7 @@ public class PlotSpawner : MonoBehaviour {
             if (activePlots[i] != null &&
                 activePlots[i].transform.position.z < player.position.z - despawnDistance) {
 
-                Destroy(activePlots[i]); // or SetActive(false) if pooling
+                pool.Release(activePlots[i]);
                 activePlots.RemoveAt(i);
             }
         }

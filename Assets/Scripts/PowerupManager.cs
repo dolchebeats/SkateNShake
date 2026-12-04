@@ -16,34 +16,40 @@ public class PowerupManager : MonoBehaviour
         Instance = this;
     }
 
+    // Hide a picked-up item rather than destroying it: obstacles are reused (PrefabPool), and
+    // reuse shows the obstacle's own coins again and has PowerupHandler roll a fresh power-up.
+    private static void Collect(GameObject item) {
+        item.SetActive(false);
+    }
+
     public void OnTriggerEnter(Collider item) {
         if (item.gameObject.tag == "Coin") {
             GameManager.Instance.Coins = GameManager.Instance.coins + 1 * coinMultiplier;
-            Destroy(item.gameObject);
+            Collect(item.gameObject);
             AudioManager.Instance.PlaySound("Coin");
 
         }
         else if (item.gameObject.tag == "Stopwatch") {
-            Destroy(item.gameObject);
+            Collect(item.gameObject);
             AudioManager.Instance.PlaySound("ClockTick");
             StopCoroutine("Stopwatch");
             StartCoroutine("Stopwatch");
         }
         else if (item.gameObject.tag == "Coin3x") {
-            Destroy(item.gameObject);
+            Collect(item.gameObject);
             AudioManager.Instance.PlaySound("Coin");
             StopCoroutine("Coin3x");
             StartCoroutine("Coin3x");
 
         }
         else if (item.gameObject.tag == "JumpBoost") {
-            Destroy(item.gameObject);
+            Collect(item.gameObject);
             AudioManager.Instance.PlaySound("Boing");
             StopCoroutine("JumpBoost");
             StartCoroutine("JumpBoost");
 
         } else if (item.gameObject.tag == "Shield") {
-            Destroy(item.gameObject);
+            Collect(item.gameObject);
             //AudioManager.Instance.PlaySound("Boing");
             StopCoroutine("Shield");
             StartCoroutine("Shield");

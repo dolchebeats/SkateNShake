@@ -10,9 +10,11 @@ public class ObstacleSpawner : MonoBehaviour {
     [SerializeField] private float despawnDistance = 20f;
     private Transform player;
     private List<GameObject> activeObstacles = new List<GameObject>();
+    private PrefabPool pool;
 
     void Start() {
         player = GameManager.Instance.transform;
+        pool = new PrefabPool(transform);
 
         for (int i = 0; i < initAmount; i++) {
             SpawnObstacle(SpawnManager.Instance.CurrentThemeIndex);
@@ -30,9 +32,8 @@ public class ObstacleSpawner : MonoBehaviour {
 
                 List<GameObject> theme = SpawnManager.Instance.themes[themeIndex].obstacles;
 
-                GameObject obj = Instantiate(theme[Random.Range(0,theme.Count)]);
-                obj.transform.position = new Vector3(0, 0, zPos);
-                obj.transform.rotation = (Random.value > 0.5f) ? Quaternion.identity : Quaternion.Euler(0, 180, 0);
+                Quaternion rotation = (Random.value > 0.5f) ? Quaternion.identity : Quaternion.Euler(0, 180, 0);
+                GameObject obj = pool.Get(theme[Random.Range(0,theme.Count)], new Vector3(0, 0, zPos), rotation);
 
             activeObstacles.Add(obj);
             lastZPos += plotSize;
@@ -44,7 +45,7 @@ public class ObstacleSpawner : MonoBehaviour {
             if (activeObstacles[i] != null &&
                 activeObstacles[i].transform.position.z < player.position.z - despawnDistance) {
 
-                Destroy(activeObstacles[i]); // or SetActive(false) if pooling
+                pool.Release(activeObstacles[i]);
                 activeObstacles.RemoveAt(i);
             }
         }

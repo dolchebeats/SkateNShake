@@ -10,7 +10,8 @@ public class BillboardRandomizer : MonoBehaviour {
 
     private Material bgMat, logoMat;
 
-    void Start() {
+    // Runs on every spawn, including reuse from the pool. The materials are made once and reused.
+    void OnEnable() {
         ApplyRandomMaterials();
     }
 
@@ -31,8 +32,10 @@ public class BillboardRandomizer : MonoBehaviour {
     void ApplyRandomMaterials() {
         if (backgroundPlane != null) {
             // Create background material
-            bgMat = CreateMaterial(backgroundPlane);
-            SetupSpecularTransparent(bgMat, false); // no alpha clip needed here
+            if (bgMat == null) {
+                bgMat = CreateMaterial(backgroundPlane);
+                SetupSpecularTransparent(bgMat, false); // no alpha clip needed here
+            }
 
             // Random background color
             bgMat.color = Random.ColorHSV(0f, 1f, 0.7f, 1f, 0.7f, 1f);
@@ -41,8 +44,10 @@ public class BillboardRandomizer : MonoBehaviour {
 
         if (logoPlane != null && logoTextures.Length > 0) {
             // Create logo material
-            logoMat = CreateMaterial(logoPlane);
-            SetupSpecularTransparent(logoMat, true); // enable alpha clipping for logos
+            if (logoMat == null) {
+                logoMat = CreateMaterial(logoPlane);
+                SetupSpecularTransparent(logoMat, true); // enable alpha clipping for logos
+            }
 
             // Random texture for logo
             Texture2D chosenTex = logoTextures[Random.Range(0, logoTextures.Length)];

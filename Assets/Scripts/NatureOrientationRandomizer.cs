@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class NatureOrientationRandomizer : MonoBehaviour
 {
-    // Start is called before the first frame update
-    void Awake()
+    // Runs on every spawn, including reuse from the pool, so reused plots don't look identical.
+    void OnEnable()
     {
         // Uniform scale (the old code computed `scale` but never used it and stretched each axis
         // separately, which squashes trees and bushes).

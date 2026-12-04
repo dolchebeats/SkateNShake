@@ -15,10 +15,13 @@ public class CarMovement : MonoBehaviour
 
     private void Awake() {
         Body = GetComponent<Collider>();
+        rend = GetComponent<Renderer>();
     }
 
+    // Runs on every spawn, including reuse from the pool.
     private void OnEnable() {
         Active.Add(this);
+        PickPaint();
     }
 
     private void OnDisable() {
@@ -32,21 +35,16 @@ public class CarMovement : MonoBehaviour
         transform.parent.Translate(new Vector3(0, 0, -speed) * Time.deltaTime);
     }
 
-    void Start() {
-        rend = GetComponent<Renderer>();
-        if (rend == null || rend.materials.Length == 0) return;
+    // Pick a random paint colour.
+    // Swaps in the shared material assets: reading rend.materials (as before) made a private copy of
+    // all of the car's materials, which leaked and stopped cars sharing a draw call.
+    private void PickPaint() {
+        if (rend == null || possibleMaterials == null || possibleMaterials.Length == 0) return;
 
-        // Get a copy of current materials (important, never modify sharedMaterials directly)
-        Material[] mats = rend.materials;
-
-        // Replace only the first material with a random one
-        if (possibleMaterials.Length > 0) {
-            int randomIndex = Random.Range(0, possibleMaterials.Length);
-            mats[0] = possibleMaterials[randomIndex];
-        }
-
-        // Apply updated array back
-        rend.materials = mats;
+        Material[] mats = rend.sharedMaterials; // a new array; the material assets themselves are untouched
+        if (mats.Length == 0) return;
+        mats[0] = possibleMaterials[Random.Range(0, possibleMaterials.Length)];
+        rend.sharedMaterials = mats;
     }
 
 }
