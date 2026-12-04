@@ -63,6 +63,16 @@ public class PrefabPoolTests {
         Assert.AreEqual(1, pool.CountInactive(prefabA));
     }
 
+    // Only moving a live copy under the inactive holder left its renderers drawing in the
+    // Editor; the copy has to be switched off itself.
+    [Test]
+    public void Release_SwitchesTheCopyItselfOff() {
+        var obj = Get(prefabA, Vector3.zero, Quaternion.identity);
+        pool.Release(obj);
+
+        Assert.IsFalse(obj.activeSelf);
+    }
+
     [Test]
     public void ReleaseThenGet_ReusesTheSameInstance() {
         var first = Get(prefabA, Vector3.zero, Quaternion.identity);

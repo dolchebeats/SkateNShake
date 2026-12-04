@@ -5,7 +5,8 @@ using UnityEngine.Pool;
 // Reuses spawned plots and obstacles instead of creating and destroying a new copy for every
 // road segment, which made the garbage collector stutter on phones.
 //
-// A released object is parked under an inactive holder. When it comes back out, every part of it
+// A released object is switched off and parked under an inactive holder. (Switching it off matters:
+// only moving a live object under the inactive holder left its renderers drawing.) When it comes back out, every part of it
 // is put back the way the prefab had it (position, rotation, scale, shown or hidden), so knocked-over
 // cones and collected coins don't carry over into the next spawn.
 public class PrefabPool {
@@ -35,10 +36,11 @@ public class PrefabPool {
         }
 
         GameObject obj = pool.Get();
-        // Place it while still under the inactive holder, then take it out: its scripts wake up
+        // Place it, take it out from under the holder, then switch it on: its scripts wake up
         // (Awake/OnEnable) already at the right spot.
         obj.transform.SetPositionAndRotation(position, rotation);
         obj.transform.SetParent(null, true);
+        obj.SetActive(true);
         return obj;
     }
 
@@ -63,12 +65,14 @@ public class PrefabPool {
         var pooled = obj.AddComponent<PooledObject>();
         pooled.Prefab = prefab;
         pooled.Capture();
+        obj.SetActive(false); // parked copies are always switched off themselves
         return obj;
     }
 
     private void Park(GameObject obj) {
         var pooled = obj.GetComponent<PooledObject>();
         pooled.StopBodies(); // while still awake, so nothing keeps its speed into the next spawn
+        obj.SetActive(false);
         obj.transform.SetParent(holder, false);
         pooled.Restore();
     }

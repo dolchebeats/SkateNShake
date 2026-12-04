@@ -39,6 +39,7 @@ public class PooledObject : MonoBehaviour {
             p.transform.localPosition = p.position;
             p.transform.localRotation = p.rotation;
             p.transform.localScale = p.scale;
+            if (p.transform == transform) continue; // the pool switches the copy itself on and off
             if (p.transform.gameObject.activeSelf != p.active) p.transform.gameObject.SetActive(p.active);
         }
     }
