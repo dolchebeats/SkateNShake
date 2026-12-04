@@ -30,7 +30,23 @@ public class AnimationManager : MonoBehaviour {
         // Apply to the animators that matter
         modelAnim.speed = targetSpeed;
         fryAnim.speed = targetSpeed;
-        skateAnim.speed = targetSpeed;
+        // The board keeps normal speed. At half speed a boosted flip finished exactly as the rider
+        // landed, which now counts as a bail. Normal speed also leaves room for late flips.
+        skateAnim.speed = normalSpeed;
+    }
+
+    // Balancing on the back wheels (Manual) or front wheels (nose). The clips are placeholders.
+    public void SetManual(bool on, bool nose) {
+        skateAnim.SetBool("Manual", on && !nose);
+        skateAnim.SetBool("NoseManual", on && nose);
+        fryAnim.SetBool("Manual", on && !nose);
+        fryAnim.SetBool("NoseManual", on && nose);
+    }
+
+    // A trick done in the air: only the board moves, the character doesn't jump again.
+    public void PlayBoardTrick(string trigger) {
+        if (string.IsNullOrEmpty(trigger)) return;
+        skateAnim.SetTrigger(trigger);
     }
     public void PlayerDeath() {
         skateAnim.enabled = false;

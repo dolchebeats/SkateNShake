@@ -34,7 +34,6 @@ public class PlayerMovement : MonoBehaviour {
 
 
     Vector3 oldPos;
-    bool land=true;
     public bool isGrinding;
     public bool recentJump;
     public  bool isKicking;
@@ -43,6 +42,18 @@ public class PlayerMovement : MonoBehaviour {
 
     private Coroutine recentJumpRoutine;
     private GameObject currentGrindSurface;
+    public GameObject CurrentGrindSurface => currentGrindSurface;
+
+    // In the air after a jump, after leaving a rail, or after rolling off something. Grinding is not airborne.
+    public bool IsAirborne { get; private set; }
+    // Fires when the rider touches the ground again (not when landing on a rail).
+    public event System.Action OnLanded;
+
+    [Tooltip("How long the rider must be off the ground without jumping before it counts as being in the air, so small bumps don't count as landings.")]
+    [SerializeField] private float rollOffAirTime = 0.15f;
+    private float ungroundedTime;
+    private bool leftGround;
+    private float airborneSince;
 
     void Start() {
         rb = GetComponent<Rigidbody>();
@@ -95,7 +106,46 @@ public class PlayerMovement : MonoBehaviour {
         recentJumpRoutine = StartCoroutine(RecentJump());
         rb.constraints = RigidbodyConstraints.FreezeRotation;
         rb.AddForce(jump * jumpForce, ForceMode.Impulse);
-        land = false;
+        BecomeAirborne(hasLeftGround: false);
+    }
+
+    private void BecomeAirborne(bool hasLeftGround) {
+        IsAirborne = true;
+        leftGround = hasLeftGround;
+        airborneSince = Time.time;
+        ungroundedTime = 0f;
+    }
+
+    private void UpdateAirState() {
+        if (isGrinding) {
+            ungroundedTime = 0f;
+            return;
+        }
+        bool grounded = isGrounded();
+        if (IsAirborne) {
+            if (!grounded) {
+                leftGround = true;
+            }
+            // Land once we touch down after leaving the ground. If a jump never got off the ground
+            // (blocked), treat it as landed after a moment so the rider isn't stuck "in the air".
+            else if (leftGround || Time.time - airborneSince > 0.25f) {
+                Land();
+            }
+        }
+        else if (grounded) {
+            ungroundedTime = 0f;
+        }
+        else {
+            ungroundedTime += Time.deltaTime;
+            if (ungroundedTime >= rollOffAirTime) BecomeAirborne(hasLeftGround: true);
+        }
+    }
+
+    private void Land() {
+        IsAirborne = false;
+        ungroundedTime = 0f;
+        AudioManager.Instance.PlaySound("Land");
+        OnLanded?.Invoke();
     }
     void Update() {
 
@@ -130,15 +180,12 @@ public class PlayerMovement : MonoBehaviour {
             recentJump = false;
         }
 
-        //if (isGrounded() && land == false) {
-        //  FindObjectOfType<AudioManager>().PlaySound("Land");
-        // land = true;
+        UpdateAirState();
 
-        //}
+        // The landing sound is played by Land()/GrindSurface(). It used to play here whenever the
+        // rolling sound restarted, because the "landed" flag was never reset after the first jump.
         if ((isGrounded() || isGrinding ) && !AudioManager.Instance.sounds[2].source.isPlaying) {
             AudioManager.Instance.PlaySound("Skate");
-            if (land == false)
-                AudioManager.Instance.PlaySound("Land");
         } else if (!isGrounded() && !isGrinding) {
             AudioManager.Instance.StopSound("Skate");
        }
@@ -174,6 +221,8 @@ public class PlayerMovement : MonoBehaviour {
         if (collider.gameObject.CompareTag("Grindable") && GameManager.Instance.isAlive
             && isGrinding && collider.gameObject == currentGrindSurface) {
             EndGrind();
+            // Rolled off the end of the rail: falling until we touch the ground.
+            BecomeAirborne(hasLeftGround: !isGrounded());
         }
     }
 
@@ -198,6 +247,9 @@ public class PlayerMovement : MonoBehaviour {
         GameManager.Instance.isInControl = false;
         isGrinding = true;
         currentGrindSurface = surface;
+        IsAirborne = false; // landing on a rail isn't a landing: the combo keeps going
+        ungroundedTime = 0f;
+        AudioManager.Instance.PlaySound("Land");
         rb.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezeRotation;
         transform.position = new Vector3(surface.transform.position.x, surface.transform.position.y, transform.position.z); 
         transform.eulerAngles = new Vector3 (transform.eulerAngles.x,0,transform.eulerAngles.z);

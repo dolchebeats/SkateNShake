@@ -26,6 +26,8 @@ public class GameManager : MonoBehaviour {
     public int score;
     public bool isAlive;
     public  bool isGameStarted;
+    // Shown above the score on the game-over screen, e.g. "BAILED!". Null for a normal crash.
+    public string deathReason;
     
     public  bool isInControl = false;
 
@@ -88,8 +90,10 @@ public class GameManager : MonoBehaviour {
     public void PlayerDeath() {
         if (PowerupManager.Instance.hasShield) return;
 
+        // A combo still in the air is lost; its points were never added to the score.
+        ComboManager.Instance.Lose("CRASH!");
         isAlive = false;
-        
+
         SaveManager.saveData.coins+=coins;
         SaveManager.saveData.totalWealth+=coins;
         if (distance > SaveManager.saveData.longestDistance) {
