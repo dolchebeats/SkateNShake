@@ -43,6 +43,16 @@ public class AnimationManager : MonoBehaviour {
         fryAnim.SetBool("NoseManual", on && nose);
     }
 
+    // On landing, cut whatever the board was still playing (the tail of a flip or pop after the
+    // catch) and go straight to Idle, so no trick movement carries on along the ground.
+    public void SnapBoardToIdle() {
+        foreach (var p in skateAnim.parameters)
+            if (p.type == AnimatorControllerParameterType.Trigger) skateAnim.ResetTrigger(p.name);
+        var state = skateAnim.GetCurrentAnimatorStateInfo(0);
+        if (state.IsName("Idle") && !skateAnim.IsInTransition(0)) return; // already idle: don't restart its loop
+        skateAnim.Play("Idle", 0, 0f);
+    }
+
     // A trick done in the air: only the board moves, the character doesn't jump again.
     public void PlayBoardTrick(string trigger) {
         if (string.IsNullOrEmpty(trigger)) return;

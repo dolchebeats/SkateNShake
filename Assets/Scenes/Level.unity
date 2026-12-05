@@ -6242,7 +6242,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 420}
+  m_AnchoredPosition: {x: 0, y: -480}
   m_SizeDelta: {x: 1200, y: 320}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &833426589
@@ -9116,12 +9116,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 100
+  m_fontSize: 50
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -9210,7 +9210,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1134979334
 RectTransform:
   m_ObjectHideFlags: 0
@@ -12376,12 +12376,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 56
+  m_fontSize: 36
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -17918,7 +17918,7 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Kickflip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Front Shuv
     level: 3
     weight: 0
@@ -17930,7 +17930,7 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Heelflip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Nollie
     level: 1
     weight: 0
@@ -17942,13 +17942,13 @@ MonoBehaviour:
     weight: 0
     score: 20
     animatorTrigger: Nollie Flip
-    catchTime: 0.82
+    catchTime: 0.48
   - name: Nollie Heel
     level: 8
     weight: 0
     score: 20
     animatorTrigger: Nollie Heel
-    catchTime: 0.82
+    catchTime: 0.48
   - name: 50-50
     level: 0
     weight: 10
