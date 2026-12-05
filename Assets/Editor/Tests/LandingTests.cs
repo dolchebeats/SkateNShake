@@ -27,6 +27,13 @@ public class LandingTests {
         Assert.AreEqual(LandingGrade.Clean, timer.Grade(CleanAt, StumbleAt));
     }
 
+    // Stumble steering: all forced at the start, all the player's at the end, a straight mix between.
+    [Test] public void StumbleSteer_AtTheStart_IsAllForced() => Assert.AreEqual(1f, StumbleSteering.Blend(0f, 0.25f, 1f, -1f), 1e-5f);
+    [Test] public void StumbleSteer_Halfway_MixesEvenly() => Assert.AreEqual(0f, StumbleSteering.Blend(0.125f, 0.25f, 1f, -1f), 1e-5f);
+    [Test] public void StumbleSteer_ThreeQuarters_IsMostlyThePlayers() => Assert.AreEqual(-0.5f, StumbleSteering.Blend(0.1875f, 0.25f, 1f, -1f), 1e-5f);
+    [Test] public void StumbleSteer_AtTheEnd_IsAllThePlayers() => Assert.AreEqual(-1f, StumbleSteering.Blend(0.25f, 0.25f, 1f, -1f), 1e-5f);
+    [Test] public void StumbleSteer_AfterTheEnd_StaysThePlayers() => Assert.AreEqual(0.3f, StumbleSteering.Blend(1f, 0.25f, 1f, 0.3f), 1e-5f);
+
     [Test]
     public void RemoveAt_DropsTheMoveAndItsPoints() {
         var combo = new ComboState();
