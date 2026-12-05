@@ -38,6 +38,15 @@ public class ComboManager : MonoBehaviour {
         OnBanked?.Invoke(payout);
     }
 
+    // Take back one move (a trick the rider stumbled on). name guards against the combo having
+    // changed since the index was noted. If nothing is left, the combo is lost with `reason`.
+    public void Drop(int index, string name, string reason) {
+        if (index < 0 || index >= State.Moves.Count || State.Moves[index] != name) return;
+        State.RemoveAt(index);
+        if (State.IsActive) OnChanged?.Invoke(State);
+        else OnLost?.Invoke(reason);
+    }
+
     public void Lose(string reason) {
         if (!State.IsActive) return;
         State.Clear();

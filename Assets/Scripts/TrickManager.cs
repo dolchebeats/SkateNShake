@@ -115,6 +115,33 @@ public class TrickManager : MonoBehaviour {
     [SerializeField] private int noseManualScore = 15;
     private float manualEndTime;
 
+    [Header("Landing")]
+    [Tooltip("Landing with at least this much of the board's trick done counts it as landed.")]
+    [Range(0f, 1f)] [SerializeField] private float cleanLandingAt = 0.95f;
+    [Tooltip("Landing with this much done (up to cleanLandingAt) is a stumble: the trick doesn't count and the rider wobbles sideways, but stays up. Less than this is a bail.")]
+    [Range(0f, 1f)] [SerializeField] private float stumbleAt = 0.80f;
+
+    // Where the board's current trick sits in the combo, so a stumble can take out just that move.
+    // Takeoff tricks only reach the combo up to 0.4 s later (they wait for a 180 to pair with).
+    private bool boardMovePending;
+    private int boardMoveIndex = -1;
+    private string boardMoveName;
+
+    private void StartBoardTrick(float catchTime) {
+        boardTimer.Start(catchTime);
+        boardMovePending = true;
+        boardMoveIndex = -1;
+    }
+
+    // Called right after the board's current trick was added to the combo.
+    private void NoteBoardMove() {
+        var moves = ComboManager.Instance.State.Moves;
+        if (!boardMovePending || moves.Count == 0) return;
+        boardMovePending = false;
+        boardMoveIndex = moves.Count - 1;
+        boardMoveName = moves[boardMoveIndex];
+    }
+
     private void Update() {
         boardTimer.Tick(Time.deltaTime, AnimationManager.Instance.skateAnim.speed);
 
@@ -145,16 +172,30 @@ public class TrickManager : MonoBehaviour {
         FlushPendingSwipe();
         bool poppedForManual = Time.time - lastAirPopTime <= manualWindow;
         lastAirPopTime = float.NegativeInfinity;
-        if (boardTimer.Busy) {
+        LandingGrade grade = boardTimer.Grade(cleanLandingAt, stumbleAt);
+        if (grade == LandingGrade.Bail) {
             Bail();
             return;
         }
+        boardTimer.Finish(); // 95% done counts as done
         AnimationManager.Instance.SnapBoardToIdle();
-        if (poppedForManual) {
+        if (grade == LandingGrade.Stumble) {
+            Stumble();
+        }
+        else if (poppedForManual) {
             StartManual(lastAirPopWasNose);
             return;
         }
-        ComboManager.Instance.Bank();
+        ComboManager.Instance.Bank(); // whatever is left of the combo still pays out
+    }
+
+    // Nearly landed it: that trick doesn't count and the rider wobbles off to one side for a
+    // moment, but the run and the rest of the combo carry on.
+    private void Stumble() {
+        if (boardMoveIndex >= 0) ComboManager.Instance.Drop(boardMoveIndex, boardMoveName, "STUMBLE!");
+        boardMoveIndex = -1;
+        boardMovePending = false;
+        player.Stumble(Random.value < 0.5f ? -1 : 1);
     }
 
     private void StartManual(bool nose) {
@@ -205,9 +246,10 @@ public class TrickManager : MonoBehaviour {
 
         if (boardTimer.Busy) return; // still flipping: a new trick would make the board snap
         AnimationManager.Instance.PlayBoardTrick(trick.animatorTrigger);
-        boardTimer.Start(trick.catchTime);
+        StartBoardTrick(trick.catchTime);
         TrickData resolved = ResolveCombo(trick, new TrickData { name = "N/A", score = 0 }, isFakie);
         PerformTrick(new TrickData { name = TrickNames.Late(resolved.name), score = resolved.score });
+        NoteBoardMove();
     }
 
     // A takeoff trick waits up to 0.4 s for a 180 to pair with. If we land first, count it now.
@@ -218,6 +260,7 @@ public class TrickManager : MonoBehaviour {
             swipeFallbackRoutine = null;
         }
         PerformTrick(ResolveCombo(lastSwipeTrick, new TrickData { name = "N/A", score = 0 }, lastSwipeTrickWasFakie));
+        NoteBoardMove();
         lastSwipeTrick = null;
     }
 
@@ -225,6 +268,7 @@ public class TrickManager : MonoBehaviour {
     private void HandleSwipe(Swipe swipe, Vector2 velocity) {
         if (!GameManager.Instance.isGameStarted||!GameManager.Instance.isAlive) return;
         if (Time.timeScale == 0f) return; // paused: swipes on the pause menu must not queue a jump
+        if (player.IsStumbling) return;   // no control for the moment of a stumble
         // Right after a jump the rider is still touching the ground for a frame, so also check
         // IsAirborne: a second swipe then is an air trick, not a second jump impulse.
         bool canTakeOff = player.isGrinding || player.isKicking || (player.isGrounded() && !player.IsAirborne);
@@ -238,7 +282,7 @@ public class TrickManager : MonoBehaviour {
         PlayerMovement.Instance.Jump();
         TrickData jumpTrick = GetTrick(CurrentTrick);
         AnimationManager.Instance.ChooseJumpTrick(jumpTrick.animatorTrigger);
-        boardTimer.Start(jumpTrick.catchTime);
+        StartBoardTrick(jumpTrick.catchTime);
         RegisterSwipeTrick(jumpTrick, isFakie);
         AudioManager.Instance.PlaySound("Jump");
         if (PowerupManager.Instance.hasJumpBoost)
@@ -321,6 +365,7 @@ public class TrickManager : MonoBehaviour {
         if (lastSwipeTrick == swipe && lastSwipeTime == swipeTime) {
             var combo = ResolveCombo(swipe, new TrickData { name = "N/A", score = 0 },lastSwipeTrickWasFakie);
             PerformTrick(combo);
+            NoteBoardMove();
             lastSwipeTrick = null;
         }
         swipeFallbackRoutine = null;
@@ -339,6 +384,7 @@ public class TrickManager : MonoBehaviour {
             // Make a combo
             TrickData combo = ResolveCombo(lastSwipeTrick, spin, lastSwipeTrickWasFakie);
             PerformTrick(combo);
+            NoteBoardMove();
             comboResolved = true;
         }
 

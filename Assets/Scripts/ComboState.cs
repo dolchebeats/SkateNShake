@@ -4,6 +4,8 @@ using System.Collections.Generic;
 // payout to the score when the rider lands, and throws it away on a crash or a bail.
 public class ComboState {
     private readonly List<string> moves = new();
+    private readonly List<int> scores = new();
+    private readonly List<bool> isTricks = new();
 
     public IReadOnlyList<string> Moves => moves;
     public int BaseScore { get; private set; }
@@ -14,12 +16,26 @@ public class ComboState {
 
     public void Add(string name, int score, bool isTrick) {
         moves.Add(name);
+        scores.Add(score);
+        isTricks.Add(isTrick);
         BaseScore += score;
         if (isTrick) TrickCount++;
     }
 
+    // Take one move back out (a trick the rider stumbled on): its points and its place in the
+    // multiplier go with it.
+    public void RemoveAt(int index) {
+        BaseScore -= scores[index];
+        if (isTricks[index]) TrickCount--;
+        moves.RemoveAt(index);
+        scores.RemoveAt(index);
+        isTricks.RemoveAt(index);
+    }
+
     public void Clear() {
         moves.Clear();
+        scores.Clear();
+        isTricks.Clear();
         BaseScore = 0;
         TrickCount = 0;
     }

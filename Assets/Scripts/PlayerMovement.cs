@@ -51,6 +51,23 @@ public class PlayerMovement : MonoBehaviour {
 
     [Tooltip("How long the rider must be off the ground without jumping before it counts as being in the air, so small bumps don't count as landings.")]
     [SerializeField] private float rollOffAirTime = 0.15f;
+
+    [Header("Stumble")]
+    [Tooltip("How long a stumble pushes the rider sideways before control comes back (s).")]
+    [SerializeField] private float stumbleDuration = 0.25f;
+    [Tooltip("Steering forced during a stumble (1 = full lock).")]
+    [SerializeField] private float stumbleSteer = 1f;
+    private float stumbleUntil = float.NegativeInfinity;
+    private float stumbleDirection;
+    public bool IsStumbling => Time.time < stumbleUntil;
+
+    // A sloppy landing: steer hard to one side (-1 left, 1 right) for a moment, ignoring input.
+    public void Stumble(int direction) {
+        stumbleDirection = direction;
+        stumbleUntil = Time.time + stumbleDuration;
+        currentSteerInput = 0;
+        recentJump = false; // the forced steer must not read as "steer after a jump = 180"
+    }
     private float ungroundedTime;
     private bool leftGround;
     private float airborneSince;
@@ -59,6 +76,11 @@ public class PlayerMovement : MonoBehaviour {
         rb = GetComponent<Rigidbody>();
     }
     void ProcessInputs() {
+        if (IsStumbling && !isGrinding) {
+            hInput = stumbleDirection * stumbleSteer;
+            currentSteerInput = 0; // control comes back from neutral, not from the forced steer
+            return;
+        }
         if (GameManager.Instance.isInControl) {
             float time = 4f * Time.deltaTime;
             int frameTouches = 0;
