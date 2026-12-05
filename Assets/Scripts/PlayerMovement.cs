@@ -51,6 +51,26 @@ public class PlayerMovement : MonoBehaviour {
 
     [Tooltip("How long the rider must be off the ground without jumping before it counts as being in the air, so small bumps don't count as landings.")]
     [SerializeField] private float rollOffAirTime = 0.15f;
+
+    [Header("Stumble")]
+    [Tooltip("How long a stumble lasts (s). The push fades out and the player's steering fades in over this time.")]
+    [SerializeField] private float stumbleDuration = 0.25f;
+    [Tooltip("Steering forced at the start of a stumble (1 = full lock).")]
+    [SerializeField] private float stumbleSteer = 1f;
+    private float stumbleStart;
+    private float stumbleUntil = float.NegativeInfinity;
+    private float stumbleDirection;
+    public bool IsStumbling => Time.time < stumbleUntil;
+
+    // A sloppy landing: steer hard to one side (-1 left, 1 right), fading back to the player's
+    // own steering over stumbleDuration.
+    public void Stumble(int direction) {
+        stumbleDirection = direction;
+        stumbleStart = Time.time;
+        stumbleUntil = stumbleStart + stumbleDuration;
+        currentSteerInput = 0;
+        recentJump = false; // the forced steer must not read as "steer after a jump = 180"
+    }
     private float ungroundedTime;
     private bool leftGround;
     private float airborneSince;
@@ -97,6 +117,9 @@ public class PlayerMovement : MonoBehaviour {
             hInput = 0;
             currentSteerInput = 0;
         }
+        // A stumble starts as a forced push with no control and fades into the player's steering.
+        if (IsStumbling && !isGrinding)
+            hInput = StumbleSteering.Blend(Time.time - stumbleStart, stumbleDuration, stumbleDirection * stumbleSteer, hInput);
     }
     public void Jump() {
         EndGrind();
