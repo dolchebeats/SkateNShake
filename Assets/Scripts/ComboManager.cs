@@ -23,8 +23,6 @@ public class ComboManager : MonoBehaviour {
 
     public void Add(string name, int score, bool isTrick = true) {
         State.Add(name, score, isTrick);
-        if (TrickSplashUI.Instance != null)
-            TrickSplashUI.Instance.ShowTrick(new TrickData { name = name, score = score });
         OnChanged?.Invoke(State);
     }
 

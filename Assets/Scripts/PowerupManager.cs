@@ -164,6 +164,7 @@ public class PowerupManager : MonoBehaviour
         // Create & show icon
         GameObject icon = Instantiate(iconPrefab, powerupPanel);
         icon.GetComponent<Image>().sprite = iconSprite;
+        if (icon.TryGetComponent(out PowerupIconTimer timer)) timer.Begin(duration);
         activeIcons[powerupTag] = icon;
 
         float solidTime = duration * (2f / 3f); // 10s of 15, or 5s of 7.5
