@@ -14,8 +14,9 @@ public class AudioManager : MonoBehaviour
             return;
         }
         Instance = this;
+        GameManager.PlayerDied += OnPlayerDied;
     }
-
+    private void OnDestroy() => GameManager.PlayerDied -= OnPlayerDied;
 
     public Sound[] sounds;
     public float tapeSpeed = .25f;
@@ -58,7 +59,7 @@ public class AudioManager : MonoBehaviour
 
     }
 
-    public void PlayerDeath() {
+    private void OnPlayerDied(RunResult run) {
         ChangePitch(1f);
         StopSound("Skate");
         TapeStop("MainTheme");

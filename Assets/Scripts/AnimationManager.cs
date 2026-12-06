@@ -10,7 +10,10 @@ public class AnimationManager : MonoBehaviour {
         }
 
         Instance = this;
+        GameManager.PlayerDied += OnPlayerDied;
     }
+    private void OnDestroy() => GameManager.PlayerDied -= OnPlayerDied;
+
     [SerializeField] private ParticleSystem grindSparks;
     public GameObject skateboard;
     public GameObject fries;
@@ -58,7 +61,8 @@ public class AnimationManager : MonoBehaviour {
         if (string.IsNullOrEmpty(trigger)) return;
         skateAnim.SetTrigger(trigger);
     }
-    public void PlayerDeath() {
+    // The crash: the animations stop and the board and fries fly off under physics.
+    private void OnPlayerDied(RunResult run) {
         skateAnim.enabled = false;
         skateboard.GetComponent<BoxCollider>().enabled=true;
         skateboard.AddComponent<Rigidbody>();

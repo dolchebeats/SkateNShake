@@ -211,15 +211,12 @@ public class TrickManager : MonoBehaviour {
     }
 
     // Landed before the board finished flipping: the combo is lost and the run ends.
-    // A Shield blocks the crash in GameManager.PlayerDeath, so the run carries on without the combo.
+    // A Shield blocks the crash (PlayerDeath returns false), so the run carries on without the combo.
     private void Bail() {
         boardTimer.Finish();
         ComboManager.Instance.Lose("BAIL!");
-        GameManager.Instance.deathReason = "BAILED!";
-        GameManager.Instance.PlayerDeath();
-        if (GameManager.Instance.isAlive) {
+        if (!GameManager.Instance.PlayerDeath("BAILED!")) {
             // The Shield saved the run: stop the unfinished flip instead of letting it play out on the ground.
-            GameManager.Instance.deathReason = null;
             AnimationManager.Instance.SnapBoardToIdle();
         }
     }

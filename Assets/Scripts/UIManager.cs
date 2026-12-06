@@ -13,6 +13,7 @@ public class UIManager : MonoBehaviour
             return;
         }
         Instance = this;
+        GameManager.PlayerDied += OnPlayerDied;
     }
 
 
@@ -64,10 +65,11 @@ public class UIManager : MonoBehaviour
         stats.text = "COINS: " + GameManager.Instance.coins + "\nSCORE: " + GameManager.Instance.score + "\nHIGH SCORE: " + SaveManager.saveData.highScore;
     }
 
-    public void PlayerDeath(int distance) {
-        string reason = GameManager.Instance.deathReason;
-        endScore.text = (string.IsNullOrEmpty(reason) ? "" : reason + "\n")
-            + "SCORE: " + GameManager.Instance.score + "\nHIGH SCORE: " + SaveManager.saveData.highScore;
+    private void OnDestroy() => GameManager.PlayerDied -= OnPlayerDied;
+
+    private void OnPlayerDied(RunResult run) {
+        endScore.text = (string.IsNullOrEmpty(run.Reason) ? "" : run.Reason + "\n")
+            + "SCORE: " + run.Score + "\nHIGH SCORE: " + SaveManager.saveData.highScore;
         gameplayPanel.SetActive(false);
         gameOverPanel.SetActive(true);
     }

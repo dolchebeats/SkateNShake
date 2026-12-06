@@ -15,6 +15,16 @@ public class PlayerMovement : MonoBehaviour {
 
         Instance = this;
         BaseJumpForce = jumpForce;
+        // Awake/OnDestroy, not OnEnable/OnDisable: this component is switched off in the menu and on death.
+        GameManager.PlayerDied += OnPlayerDied;
+    }
+    private void OnDestroy() => GameManager.PlayerDied -= OnPlayerDied;
+
+    // The crash: stop steering and freeze the body where it hit.
+    private void OnPlayerDied(RunResult run) {
+        enabled = false;
+        rb.useGravity = false;
+        rb.isKinematic = true;
     }
 
     public float movementSpeed = 15f;

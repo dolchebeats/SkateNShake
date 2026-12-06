@@ -26,9 +26,7 @@ public class GameManager : MonoBehaviour {
     public int score;
     public bool isAlive;
     public  bool isGameStarted;
-    // Shown above the score on the game-over screen, e.g. "BAILED!". Null for a normal crash.
-    public string deathReason;
-    
+
     public  bool isInControl = false;
 
     public int Coins {
@@ -87,44 +85,29 @@ public class GameManager : MonoBehaviour {
         
     }  
     
-    public void PlayerDeath() {
-        if (PowerupManager.Instance.hasShield) return;
+    // Announced once when a run ends. Each system that reacts to a crash (combo, player, animation,
+    // audio, UI) listens for this itself, so adding a reaction doesn't mean editing PlayerDeath.
+    // The save already includes this run when it fires. Static so listeners can subscribe in Awake
+    // regardless of which singleton wakes first; they unsubscribe in OnDestroy (scene reloads).
+    public static event Action<RunResult> PlayerDied;
 
-        // A combo still in the air is lost; its points were never added to the score.
-        ComboManager.Instance.Lose("CRASH!");
+    // Ends the run, unless a Shield blocks it. Returns true if the player died.
+    // reason is shown above the score on the game-over screen, e.g. "BAILED!".
+    public bool PlayerDeath(string reason = null) {
+        if (!isAlive) return false;
+        if (PowerupManager.Instance.hasShield) return false;
+
         isAlive = false;
-
-        SaveManager.saveData.coins+=coins;
-        SaveManager.saveData.totalWealth+=coins;
-        if (distance > SaveManager.saveData.longestDistance) {
-            SaveManager.saveData.longestDistance = distance;
-        }
-        SaveManager.saveData.totalDistance += distance;
-        if (score > SaveManager.saveData.highScore) {
-            SaveManager.saveData.highScore = score;
-            //UIManager.Instance.newSticker.SetActive(true);
-        }
-        SaveManager.saveData.levelScore+= score;
-        while (SaveManager.saveData.levelScore >= 1000* SaveManager.saveData.level) {
-            SaveManager.saveData.levelScore -= 1000*SaveManager.saveData.level;
-            SaveManager.saveData.level++;
-            SaveManager.saveData.newLevel=true;
-        }
-        SaveManager.saveData.totalScore += score;
-        SaveManager.saveData.tricksDone += tricksDone;
-
+        var run = new RunResult(score, distance, coins, tricksDone, reason);
+        RunStats.Apply(SaveManager.saveData, run);
 
         GetComponent<BoxCollider>().enabled = false;
-        PlayerMovement.Instance.enabled = false;
-        PlayerMovement.Instance.rb.useGravity = false;
-        PlayerMovement.Instance.rb.isKinematic = true;
-
         Time.timeScale = 0.5f;
-        AnimationManager.Instance.PlayerDeath();
-        AudioManager.Instance.PlayerDeath();
-        UIManager.Instance.PlayerDeath(distance);
+
+        PlayerDied?.Invoke(run);
         SaveManager.Save();
-    }  
+        return true;
+    }
     public void StartGameCoroutine() {
         StartCoroutine(StartGame());
     }
