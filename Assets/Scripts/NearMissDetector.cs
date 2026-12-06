@@ -5,8 +5,7 @@ using UnityEngine;
 // like a trick, so it pays out with the next landing (or straight away when on the ground).
 public class NearMissDetector : MonoBehaviour {
     [Tooltip("Largest gap between the rider's and the vehicle's colliders that still counts as a close call (m).")]
-    [SerializeField] private float closeCallDistance = 0.5f;
-    [SerializeField] private int closeCallScore = 10;
+    // Close-call gap and score are in GameTuning (closeCalls).
     [SerializeField] private Collider playerCollider;
 
     private class Pass {
@@ -42,8 +41,8 @@ public class NearMissDetector : MonoBehaviour {
             }
             else if (body.max.z < rider.min.z && passes.TryGetValue(car, out var done)) {
                 // Fully behind the rider: the pass is over.
-                if (!done.touched && done.minGap <= closeCallDistance)
-                    ComboManager.Instance.Add("Close Call", closeCallScore, isTrick: false);
+                if (!done.touched && done.minGap <= GameTuning.Current.closeCalls.distance)
+                    ComboManager.Instance.Add("Close Call", GameTuning.Current.closeCalls.score, isTrick: false);
                 toForget.Add(car);
             }
         }

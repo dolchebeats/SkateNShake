@@ -13,16 +13,14 @@ public class PowerupHandler : MonoBehaviour
     void Awake()
     {
         float chance = Random.Range(0f, 1f);
-        if (chance < 0.5f) {
-            Instantiate(coin,gameObject.transform);
-        } else if (0.5f <= chance&&chance < 0.625f) {
-            Instantiate(Stopwatch, gameObject.transform);
-        } else if (0.625f <= chance&&chance < 0.75f) {
-            Instantiate(JumpBoost, gameObject.transform);
-        } else if (0.75f <= chance && chance < 0.875f) {
-            Instantiate(Coin3x, gameObject.transform);
-        } else {
-            Instantiate(Shield, gameObject.transform);
-        }
+        // Odds come from GameTuning (powerups, spawn odds).
+        GameObject pick = GameTuning.Current.powerups.Pick(chance) switch {
+            PowerupKind.Stopwatch => Stopwatch,
+            PowerupKind.JumpBoost => JumpBoost,
+            PowerupKind.Coin3x => Coin3x,
+            PowerupKind.Shield => Shield,
+            _ => coin,
+        };
+        Instantiate(pick, gameObject.transform);
     }
 }

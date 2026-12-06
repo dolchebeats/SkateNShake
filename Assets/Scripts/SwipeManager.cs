@@ -31,8 +31,7 @@ public class SwipeManager : MonoBehaviour {
     #region Inspector
 
     [Header("Swipe Settings")]
-    [Tooltip("Min swipe distance (inches) to register as swipe")]
-    [SerializeField] private float minSwipeLength = 0.5f;
+    // Min swipe length and speed are in GameTuning (swipes).
 
     [Tooltip("Trigger swipe instantly when threshold is reached")]
     [SerializeField] private bool triggerSwipeAtMinLength = false;
@@ -88,8 +87,6 @@ public class SwipeManager : MonoBehaviour {
     private const float FourDirAngle = 0.5f;
     private const float DefaultDPI = 72f;
     private const float DPCMFactor = 2.54f;
-    [Tooltip("Minimum swipe speed (inches/second) required to count as a swipe")]
-    [SerializeField] private float minSwipeSpeed = 5f; // tweak as needed
     private static readonly Dictionary<Swipe, Vector2> CardinalDirections = new()
     {
         { Swipe.Up, CardinalDirection.Up },
@@ -127,7 +124,7 @@ public class SwipeManager : MonoBehaviour {
             Vector2 swipeVector = secondPressPos - firstPressPos;
             float swipeLength = swipeVector.magnitude / dpcm;
 
-            if (swipeLength < instance.minSwipeLength) {
+            if (swipeLength < GameTuning.Current.swipes.minLength) {
                 if (!instance.triggerSwipeAtMinLength) {
                     swipeDirection = Swipe.None;
                 }
@@ -139,7 +136,7 @@ public class SwipeManager : MonoBehaviour {
 
             float speed = SwipeVelocity.magnitude / dpcm; // convert to inches/sec
 
-            if (swipeLength < instance.minSwipeLength || speed < instance.minSwipeSpeed) {
+            if (swipeLength < GameTuning.Current.swipes.minLength || speed < GameTuning.Current.swipes.minSpeed) {
                 swipeDirection = Swipe.None;
                 isTap = true; // this was probably just a tap
                 return;

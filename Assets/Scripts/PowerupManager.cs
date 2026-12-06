@@ -56,10 +56,6 @@ public class PowerupManager : MonoBehaviour
     public bool hasCoin3x;
     public bool hasStopwatch;
     public bool hasShield;
-    public int timerJumpBoost;
-    public int timerCoin3x;
-    public int timerStopwatch;
-    public int timerShield;
     public GameObject springModel;
     public GameObject coin3xModel;
     public GameObject shieldModel;
@@ -83,60 +79,47 @@ public class PowerupManager : MonoBehaviour
     [SerializeField] GameObject iconPrefab;
     [SerializeField] Transform powerupPanel;
     [SerializeField] Sprite stopwatchSprite, coin3xSprite, jumpboostSprite, shieldSprite;
-    public IEnumerator Stopwatch() {
-        hasStopwatch = true;
-        ShowPowerupIcon("Stopwatch", stopwatchSprite, 7.5f);
-        stopwatchAnim.SetBool("isStopwatch", true);
-        Time.timeScale = 0.5f;
-        
-        AudioManager.Instance.ChangePitch(0.5f);
-        //yield return new WaitForSeconds(7.5f);
-        timerStopwatch = 15;
-        for (int i = 0; i < 15; i++) {
-            yield return new WaitForSeconds(0.5f);
-            timerStopwatch--;
+    private static GameTuning.PowerupSettings Tuning => GameTuning.Current.powerups;
 
-        }
-        if (Time.timeScale == 0.5f && GameManager.Instance.isAlive) {
+    // Durations are game seconds (WaitForSeconds), so pausing holds them.
+    public IEnumerator Stopwatch() {
+        float slow = Tuning.stopwatchTimeScale;
+        hasStopwatch = true;
+        ShowPowerupIcon("Stopwatch", stopwatchSprite, Tuning.stopwatchDuration);
+        stopwatchAnim.SetBool("isStopwatch", true);
+        Time.timeScale = slow;
+        AudioManager.Instance.ChangePitch(slow);
+
+        yield return new WaitForSeconds(Tuning.stopwatchDuration);
+
+        if (Time.timeScale == slow && GameManager.Instance.isAlive) {
             Time.timeScale = 1f;
             AudioManager.Instance.ChangePitch(1f);
         }
-        stopwatchAnim.SetBool("isStopwatch", false); ;
+        stopwatchAnim.SetBool("isStopwatch", false);
         hasStopwatch = false;
     }
 
     public IEnumerator Coin3x() {
         hasCoin3x = true;
-        ShowPowerupIcon("Coin3x", coin3xSprite, 15f);
-        coinMultiplier = 3;
+        ShowPowerupIcon("Coin3x", coin3xSprite, Tuning.coin3xDuration);
+        coinMultiplier = Tuning.coinMultiplier;
 
-        //yield return new WaitForSeconds(15);
-        timerCoin3x = 15;
-        for (int i = 0; i < 15; i++) {
-            yield return new WaitForSeconds(1);
-            timerCoin3x--;
-
-        }
+        yield return new WaitForSeconds(Tuning.coin3xDuration);
 
         coinMultiplier = 1;
         hasCoin3x = false;
     }
+
     public IEnumerator JumpBoost() {
-        ShowPowerupIcon("JumpBoost", jumpboostSprite, 15f);
+        ShowPowerupIcon("JumpBoost", jumpboostSprite, Tuning.jumpBoostDuration);
         hasJumpBoost = true;
         springModel.SetActive(hasJumpBoost);
-        // 1.5x the Inspector value (18 with the default 12) instead of hard-coded numbers.
-        PlayerMovement.Instance.jumpForce = PlayerMovement.Instance.BaseJumpForce * 1.5f;
+        PlayerMovement.Instance.JumpMultiplier = Tuning.jumpBoostMultiplier;
 
-        //yield return new WaitForSeconds(15);
-        timerJumpBoost = 15;
-        for (int i = 0; i < 15; i++) {
-            yield return new WaitForSeconds(1);
-            timerJumpBoost--;
+        yield return new WaitForSeconds(Tuning.jumpBoostDuration);
 
-        }
-        PlayerMovement.Instance.jumpForce = PlayerMovement.Instance.BaseJumpForce;
-
+        PlayerMovement.Instance.JumpMultiplier = 1f;
         hasJumpBoost = false;
         springModel.SetActive(hasJumpBoost);
     }
@@ -144,17 +127,9 @@ public class PowerupManager : MonoBehaviour
     public IEnumerator Shield() {
         hasShield = true;
         shieldModel.SetActive(hasShield);
-        ShowPowerupIcon("Shield", shieldSprite, 15f);
-        //GameManager.Instance.isAlive = false;
+        ShowPowerupIcon("Shield", shieldSprite, Tuning.shieldDuration);
 
-        //yield return new WaitForSeconds(15);
-        timerShield = 15;
-        for (int i = 0; i < 15; i++) {
-            yield return new WaitForSeconds(1);
-            timerShield--;
-
-        }
-        //GameManager.Instance.isAlive = true;
+        yield return new WaitForSeconds(Tuning.shieldDuration);
 
         hasShield = false;
         shieldModel.SetActive(hasShield);

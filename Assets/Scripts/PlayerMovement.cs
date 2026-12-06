@@ -14,7 +14,7 @@ public class PlayerMovement : MonoBehaviour {
         }
 
         Instance = this;
-        BaseJumpForce = jumpForce;
+        movementSpeed = GameTuning.Current.player.startSpeed;
         // Awake/OnDestroy, not OnEnable/OnDisable: this component is switched off in the menu and on death.
         GameManager.PlayerDied += OnPlayerDied;
     }
@@ -27,9 +27,11 @@ public class PlayerMovement : MonoBehaviour {
         rb.isKinematic = true;
     }
 
-    public float movementSpeed = 15f;
-    // The jump force set in the Inspector; power-ups scale from this and restore it.
-    public float BaseJumpForce { get; private set; }
+    // Current forward speed: starts at the tuning's start speed and rises with each road section.
+    public float movementSpeed { get; private set; }
+    // Jump Boost sets this (1 = normal jump). The jump force itself is in GameTuning.
+    public float JumpMultiplier { get; set; } = 1f;
+    private static GameTuning Tuning => GameTuning.Current;
 
     [SerializeField]
     float hSpeed;
@@ -38,8 +40,6 @@ public class PlayerMovement : MonoBehaviour {
     float hInput = 0;
     [SerializeField]
     Vector3 jump= Vector3.up;
-    [SerializeField]
-    public float jumpForce = 12;
     float currentSteerInput;
 
 
@@ -59,25 +59,18 @@ public class PlayerMovement : MonoBehaviour {
     // Fires when the rider touches the ground again (not when landing on a rail).
     public event System.Action OnLanded;
 
-    [Tooltip("How long the rider must be off the ground without jumping before it counts as being in the air, so small bumps don't count as landings.")]
-    [SerializeField] private float rollOffAirTime = 0.15f;
-
-    [Header("Stumble")]
-    [Tooltip("How long a stumble lasts (s). The push fades out and the player's steering fades in over this time.")]
-    [SerializeField] private float stumbleDuration = 0.25f;
-    [Tooltip("Steering forced at the start of a stumble (1 = full lock).")]
-    [SerializeField] private float stumbleSteer = 1f;
+    // Roll-off air time and stumble settings are in GameTuning (player, landing).
     private float stumbleStart;
     private float stumbleUntil = float.NegativeInfinity;
     private float stumbleDirection;
     public bool IsStumbling => Time.time < stumbleUntil;
 
     // A sloppy landing: steer hard to one side (-1 left, 1 right), fading back to the player's
-    // own steering over stumbleDuration.
+    // own steering over the tuning's stumble duration.
     public void Stumble(int direction) {
         stumbleDirection = direction;
         stumbleStart = Time.time;
-        stumbleUntil = stumbleStart + stumbleDuration;
+        stumbleUntil = stumbleStart + Tuning.landing.stumbleDuration;
         currentSteerInput = 0;
         recentJump = false; // the forced steer must not read as "steer after a jump = 180"
     }
@@ -129,7 +122,7 @@ public class PlayerMovement : MonoBehaviour {
         }
         // A stumble starts as a forced push with no control and fades into the player's steering.
         if (IsStumbling && !isGrinding)
-            hInput = StumbleSteering.Blend(Time.time - stumbleStart, stumbleDuration, stumbleDirection * stumbleSteer, hInput);
+            hInput = StumbleSteering.Blend(Time.time - stumbleStart, Tuning.landing.stumbleDuration, stumbleDirection * Tuning.landing.stumbleSteer, hInput);
     }
     public void Jump() {
         EndGrind();
@@ -138,7 +131,7 @@ public class PlayerMovement : MonoBehaviour {
         if (recentJumpRoutine != null) StopCoroutine(recentJumpRoutine);
         recentJumpRoutine = StartCoroutine(RecentJump());
         rb.constraints = RigidbodyConstraints.FreezeRotation;
-        rb.AddForce(jump * jumpForce, ForceMode.Impulse);
+        rb.AddForce(jump * Tuning.player.jumpForce * JumpMultiplier, ForceMode.Impulse);
         BecomeAirborne(hasLeftGround: false);
     }
 
@@ -170,7 +163,7 @@ public class PlayerMovement : MonoBehaviour {
         }
         else {
             ungroundedTime += Time.deltaTime;
-            if (ungroundedTime >= rollOffAirTime) BecomeAirborne(hasLeftGround: true);
+            if (ungroundedTime >= Tuning.player.rollOffAirTime) BecomeAirborne(hasLeftGround: true);
         }
     }
 
@@ -240,7 +233,7 @@ public class PlayerMovement : MonoBehaviour {
     private void OnTriggerEnter(Collider collider) {
         if (collider.CompareTag("SpawnTrigger")) {
             SpawnManager.Instance.SpawnTriggerEntered();
-            movementSpeed += 0.25f;
+            movementSpeed += Tuning.player.speedUpPerSection;
         }
         // Ignore a second rail while already grinding, so touching rail pieces doesn't re-score.
         if ((collider.CompareTag("Grindable")) && GameManager.Instance.isAlive && !isGrounded() && !isGrinding) {

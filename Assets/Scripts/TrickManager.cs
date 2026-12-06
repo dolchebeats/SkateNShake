@@ -106,20 +106,9 @@ public class TrickManager : MonoBehaviour {
     private float lastAirPopTime = float.NegativeInfinity;
     private bool lastAirPopWasNose;
 
-    [Header("Manuals")]
-    [Tooltip("An ollie/nollie swiped this many seconds or less before landing puts the rider into a manual.")]
-    [SerializeField] private float manualWindow = 0.5f;
-    [Tooltip("How long a manual lasts before the rider drops back onto four wheels and the combo pays out.")]
-    [SerializeField] private float manualDuration = 1.5f;
-    [SerializeField] private int manualScore = 10;
-    [SerializeField] private int noseManualScore = 15;
+    // Manual timing/scores and the landing thresholds are in GameTuning (manual, landing).
     private float manualEndTime;
-
-    [Header("Landing")]
-    [Tooltip("Landing with at least this much of the board's trick done counts it as landed.")]
-    [Range(0f, 1f)] [SerializeField] private float cleanLandingAt = 0.95f;
-    [Tooltip("Landing with this much done (up to cleanLandingAt) is a stumble: the trick doesn't count and the rider wobbles sideways, but stays up. Less than this is a bail.")]
-    [Range(0f, 1f)] [SerializeField] private float stumbleAt = 0.80f;
+    private static GameTuning Tuning => GameTuning.Current;
 
     // Where the board's current trick sits in the combo, so a stumble can take out just that move.
     // Takeoff tricks only reach the combo up to 0.4 s later (they wait for a 180 to pair with).
@@ -170,9 +159,9 @@ public class TrickManager : MonoBehaviour {
     private void HandleLanded() {
         if (!GameManager.Instance.isAlive) return;
         FlushPendingSwipe();
-        bool poppedForManual = Time.time - lastAirPopTime <= manualWindow;
+        bool poppedForManual = Time.time - lastAirPopTime <= Tuning.manual.window;
         lastAirPopTime = float.NegativeInfinity;
-        LandingGrade grade = boardTimer.Grade(cleanLandingAt, stumbleAt);
+        LandingGrade grade = boardTimer.Grade(Tuning.landing.cleanLandingAt, Tuning.landing.stumbleAt);
         if (grade == LandingGrade.Bail) {
             Bail();
             return;
@@ -200,9 +189,9 @@ public class TrickManager : MonoBehaviour {
 
     private void StartManual(bool nose) {
         IsManualing = true;
-        manualEndTime = Time.time + manualDuration;
+        manualEndTime = Time.time + Tuning.manual.duration;
         AnimationManager.Instance.SetManual(true, nose);
-        PerformTrick(new TrickData { name = TrickNames.Manual(nose, isFakie), score = nose ? noseManualScore : manualScore });
+        PerformTrick(new TrickData { name = TrickNames.Manual(nose, isFakie), score = nose ? Tuning.manual.noseScore : Tuning.manual.score });
     }
 
     private void EndManual() {

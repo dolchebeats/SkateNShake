@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c479ff7c9e9e2e345adef673cee22b5a, type: 3}
+  m_Name: GameTuning
+  m_EditorClassIdentifier: Assembly-CSharp::GameTuning
+  player:
+    startSpeed: 15
+    speedUpPerSection: 0.25
+    jumpForce: 12
+    gravity: 20
+    rollOffAirTime: 0.15
+  landing:
+    cleanLandingAt: 0.95
+    stumbleAt: 0.8
+    stumbleDuration: 0.25
+    stumbleSteer: 1
+  manual:
+    window: 0.5
+    duration: 1.5
+    score: 10
+    noseScore: 15
+  closeCalls:
+    distance: 0.5
+    score: 10
+  powerups:
+    stopwatchDuration: 7.5
+    stopwatchTimeScale: 0.5
+    coin3xDuration: 15
+    coinMultiplier: 3
+    jumpBoostDuration: 15
+    jumpBoostMultiplier: 1.5
+    shieldDuration: 15
+    coinWeight: 4
+    stopwatchWeight: 1
+    jumpBoostWeight: 1
+    coin3xWeight: 1
+    shieldWeight: 1
+  swipes:
+    minLength: 0.5
+    minSpeed: 5
+  world:
+    sunRotationPeriod: 120
+    deathTimeScale: 0.5

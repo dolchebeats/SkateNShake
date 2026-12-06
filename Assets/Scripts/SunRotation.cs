@@ -4,7 +4,7 @@ using UnityEngine;
 // when a round restarts (and after closing the app) instead of starting at the same spot.
 // Time counts whenever the sun moves: menu, game and game over, but not while paused.
 public class SunRotation : MonoBehaviour {
-    public float rotationPeriod = 240f; // 4 minutes
+    // The time for a full turn is in GameTuning (world.sunRotationPeriod).
 
     private void Start() => UpdateRotation(); // the save may not be loaded yet; Update fixes it
 
@@ -15,7 +15,7 @@ public class SunRotation : MonoBehaviour {
 
     private void UpdateRotation() {
         double played = SaveManager.saveData != null ? SaveManager.saveData.timePlayed : 0;
-        float x = SunClock.Angle(played, rotationPeriod);
+        float x = SunClock.Angle(played, GameTuning.Current.world.sunRotationPeriod);
 
         // Y oscillates between 45 and 135 depending on X
         float y = 90f + 45f * Mathf.Sin(x * Mathf.Deg2Rad * 2f) * -1f;

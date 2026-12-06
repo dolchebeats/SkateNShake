@@ -57,7 +57,7 @@ public class GameManager : MonoBehaviour {
 
         PlayerMovement.Instance.enabled = false;
         CameraManager.Instance.enabled = false;
-        Physics.gravity = new Vector3(0, -20f, 0);
+        Physics.gravity = new Vector3(0, -GameTuning.Current.player.gravity, 0);
         
         if (SaveManager.saveData.newLevel) {
             UIManager.Instance.ShowLevelReward();
@@ -102,7 +102,7 @@ public class GameManager : MonoBehaviour {
         RunStats.Apply(SaveManager.saveData, run);
 
         GetComponent<BoxCollider>().enabled = false;
-        Time.timeScale = 0.5f;
+        Time.timeScale = GameTuning.Current.world.deathTimeScale;
 
         PlayerDied?.Invoke(run);
         SaveManager.Save();
