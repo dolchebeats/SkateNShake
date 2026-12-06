@@ -13,7 +13,13 @@ public class ComboManager : MonoBehaviour {
             return;
         }
         Instance = this;
+        GameManager.PlayerDied += OnPlayerDied;
     }
+    private void OnDestroy() => GameManager.PlayerDied -= OnPlayerDied;
+
+    // A combo still in the air is lost on a crash; its points were never added to the score.
+    // (A bail has already lost it with "BAIL!", so this does nothing then.)
+    private void OnPlayerDied(RunResult run) => Lose("CRASH!");
 
     public ComboState State { get; } = new ComboState();
 
@@ -30,7 +36,7 @@ public class ComboManager : MonoBehaviour {
         if (!State.IsActive) return;
         int payout = State.Payout;
         GameManager.Instance.AddScore(payout);
-        // Counted per run and added to the save in GameManager.PlayerDeath. Only landed moves count.
+        // Counted per run and added to the save by RunStats when the player dies. Only landed moves count.
         GameManager.Instance.tricksDone += State.TrickCount;
         State.Clear();
         OnBanked?.Invoke(payout);
