@@ -23,26 +23,25 @@ public class ShopManager : MonoBehaviour {
 #if UNITY_EDITOR
     // RefreshUI writes colours/textures straight into the Deck/Trucks/Wheels/Graphic material
     // assets. In the Editor that permanently changes the .mat files (Deck.mat shows up as modified
-    // in git after every play). Remember the originals and put them back when play mode ends.
-    private readonly Dictionary<Material, (Color baseColor, Color color, Texture baseMap)> savedMaterials = new();
+    // in git after every play). Remember the originals and put them back, exactly, when play ends.
+    // Also clears the "unsaved" mark play leaves on them, so Ctrl+S doesn't rewrite unchanged files,
+    // but only for materials that had no unsaved edits of their own before play.
+    private readonly Dictionary<Material, (MaterialSnapshot snap, bool wasDirty)> savedMaterials = new();
 
     private void RememberMaterialState() {
         foreach (var mat in new[] { deck, trucks, wheels, graphic }) {
             if (mat == null || savedMaterials.ContainsKey(mat)) continue;
-            savedMaterials[mat] = (
-                mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white,
-                mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white,
-                mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null);
+            savedMaterials[mat] = (MaterialSnapshot.Take(mat), UnityEditor.EditorUtility.IsDirty(mat));
         }
     }
 
     private void OnDestroy() {
         foreach (var kv in savedMaterials) {
-            if (kv.Key == null) continue;
-            if (kv.Key.HasProperty("_BaseColor")) kv.Key.SetColor("_BaseColor", kv.Value.baseColor);
-            if (kv.Key.HasProperty("_Color")) kv.Key.SetColor("_Color", kv.Value.color);
-            if (kv.Key.HasProperty("_BaseMap")) kv.Key.SetTexture("_BaseMap", kv.Value.baseMap);
+            kv.Value.snap.Restore();
+            kv.Value.snap.Dispose();
+            if (kv.Key != null && !kv.Value.wasDirty) UnityEditor.EditorUtility.ClearDirty(kv.Key);
         }
+        savedMaterials.Clear();
     }
 #endif
 
