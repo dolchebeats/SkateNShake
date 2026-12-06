@@ -63,6 +63,7 @@ public class SaveData {
     public int totalScore;
     public int tricksDone;
     public bool newLevel;
+    public double timePlayed; // seconds the sun has been moving (menu + game, not paused)
 
     public SaveData() {
         deck = 0;
