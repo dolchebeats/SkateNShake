@@ -17,6 +17,7 @@ public class StatsMenuManager : MonoBehaviour
             "\nShop Items Owned: " + SaveManager.saveData.ownedItems.Count +
             "\nLongest Distance: " + SaveManager.saveData.longestDistance + "m" +
             "\nTotal Distance: " + SaveManager.saveData.totalDistance + "m" +
-            "\nTricks Done: " + SaveManager.saveData.tricksDone;
+            "\nTricks Done: " + SaveManager.saveData.tricksDone +
+            "\nTime Played: " + SunClock.Format(SaveManager.saveData.timePlayed);
     }
 }
